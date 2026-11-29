@@ -27,7 +27,12 @@ public final class CommandRoutingRegression {
         var sync = CommandRoutes.resolve(new String[]{"mineria","permisos","sincronizar"});
         check(sync.route().access()==CommandRoutes.Access.HYDEV_ADMIN && sync.route().target().equals("debugresonancia")
                 && sync.arguments().equals(List.of("sincronizar")), "Mining backfill reaches the admin handler");
-        check(targets.size()==42,"All private handlers plus Relicario and Mago menus");
+        var mastery=CommandRoutes.resolve(new String[]{"mineria","maestria"});
+        check(mastery.route().target().equals("maestriaminera") && mastery.route().access()==CommandRoutes.Access.PUBLIC
+                && mastery.arguments().isEmpty(), "Maestría opens its own public menu");
+        check(CommandRoutes.children(new String[]{"mineria",""},r->r.access()==CommandRoutes.Access.PUBLIC)
+                .equals(List.of("maestria")), "Maestría completion does not expose mining administration");
+        check(targets.size()==43,"Private handlers including Maestría");
         check(CommandRoutes.resolve(new String[]{"resonancia","debug"}).route().target().equals("debugresonancia"),"Longest prefix wins over public resonance query");
         check(CommandRoutes.resolve(new String[]{"tesoros","mineria","3"}).arguments().equals(List.of("mineria","tesoro","3")),"Preview adapter keeps expected argument positions");
         check(CommandRoutes.resolve(new String[]{"portal","registrar","Alex","My session","abc"}).arguments().equals(List.of("Alex","My session","abc")),"Session arguments unchanged, no split/re-dispatch");
