@@ -14,7 +14,7 @@ folder=root/"integracion-mmoitems/mineria-v2"
 for name in ("MATERIAL_MINERIA_NUEVOS.yml","TOOL_MINERIA_NUEVOS.yml","TOOL_EXISTENTES_PRESENTACION.yml",
              "GEM_STONE_MINERIA_NUEVOS.yml","RECETAS_FORJA_MINERIA.yml",
              "RECETA_PICO_PERDIDO_REEMPLAZO.yml","PERMISOS_OBJETOS_EXISTENTES.yml",
-             "GEM_STONE_RAMAS_MINERAS.yml","RELIQUIA_MINERIA.yml","forja-minera.yml","gema-minera.yml","reliquia-compacta.yml","herramienta-minera.yml",
+             "GEM_STONE_RAMAS_MINERAS.yml","GEM_STONE_AMATISTA.yml","RELIQUIA_MINERIA.yml","forja-minera.yml","forja-gemas.yml","gema-minera.yml","reliquia-compacta.yml","herramienta-minera.yml",
              "instalar_mineria.py","LEEME_INSTALACION.md"):
     assets[f"integracion-mmoitems/mineria-v2/{name}"]=f"MMOItems/mineria-v2/{name}"
 destination.parent.mkdir(parents=True,exist_ok=True)

@@ -1,0 +1,158 @@
+# Hydev · Forja de Gemas (MMOItems).
+# Abrir desde un NPC / consola: mi stations open forja-gemas JUGADOR
+# Los grados I siguen siendo hallazgos, salvo Diamante Loco I.
+# Los grados IV de rama salen exclusivamente de las geodas.
+name: 'Forja de Gemas'
+max-queue-size: 10
+layout: default
+recipes:
+  # Gemas de combate: Rubí, Ónice y Amatista.
+  gema-rubi-2:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_RUBI_2}'
+    crafting-time: 15
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_RUBI_1,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=PALADIO,amount=4}'
+  gema-rubi-3:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_RUBI_3}'
+    crafting-time: 15
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_RUBI_2,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=PALADIO,amount=8}'
+  gema-onice-2:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_ONICE_2}'
+    crafting-time: 15
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_ONICE_1,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=PALADIO,amount=4}'
+  gema-onice-3:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_ONICE_3}'
+    crafting-time: 15
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_ONICE_2,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=PALADIO,amount=8}'
+  gema-amatista-2:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_AMATISTA_2}'
+    crafting-time: 15
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_AMATISTA_1,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=PALADIO,amount=4}'
+  gema-amatista-3:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_AMATISTA_3}'
+    crafting-time: 15
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_AMATISTA_2,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=PALADIO,amount=8}'
+  # Gemas de rama: Veta, Magnetita, Fluorita y Diamante Loco.
+  gema-veta-ii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_VETA_II}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.mitrilo";display="Minería nivel 18"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_VETA_I,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=MITRILO,amount=8}'
+  gema-veta-iii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_VETA_III}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.mitrilo";display="Minería nivel 18"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_VETA_II,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=MITRILO,amount=12}'
+  gema-magnetita-ii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_MAGNETITA_II}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.mitrilo";display="Minería nivel 18"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_MAGNETITA_I,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=MITRILO,amount=8}'
+  gema-magnetita-iii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_MAGNETITA_III}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.mitrilo";display="Minería nivel 18"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_MAGNETITA_II,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=MITRILO,amount=12}'
+  gema-fluorita-ii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_FLUORITA_II}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.mitrilo";display="Minería nivel 18"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_FLUORITA_I,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=MITRILO,amount=8}'
+  gema-fluorita-iii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_FLUORITA_III}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.mitrilo";display="Minería nivel 18"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_FLUORITA_II,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=MITRILO,amount=12}'
+  gema-diamante-loco-i:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_DIAMANTE_LOCO_I}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.arcana";display="Minería nivel 22"}'
+    ingredients:
+    - 'vanilla{type=DIAMOND,amount=8}'
+    - 'mmoitem{type=MATERIAL,id=AMATISTA_RESONANTE,amount=4}'
+  gema-diamante-loco-ii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_DIAMANTE_LOCO_II}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.arcana";display="Minería nivel 22"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_DIAMANTE_LOCO_I,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=AMATISTA_RESONANTE,amount=8}'
+  gema-diamante-loco-iii:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_DIAMANTE_LOCO_III}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.arcana";display="Minería nivel 22"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_DIAMANTE_LOCO_II,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=AMATISTA_RESONANTE,amount=12}'
+  # Amatistas cristalizadas del Pico de Amatista.
+  gema-amatista-intermedia:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_AMATISTA_INTERMEDIA}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.arcana";display="Minería nivel 22"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_AMATISTA_BASICA,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=AMATISTA_RESONANTE,amount=2}'
+  gema-amatista-superior:
+    output: 'mmoitems{type=GEM_STONE,id=GEMA_AMATISTA_SUPERIOR}'
+    crafting-time: 15
+    conditions:
+    - 'permission{list="hydev.mineria.arcana";display="Minería nivel 22"}'
+    ingredients:
+    - 'mmoitem{type=GEM_STONE,id=GEMA_AMATISTA_INTERMEDIA,amount=2}'
+    - 'mmoitem{type=MATERIAL,id=AMATISTA_RESONANTE,amount=4}'
+gui-layout:
+  name: 'Forja de Gemas'
+  slots: 54
+  enable_right_click_preview: false
+  items:
+    recipe:
+      slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]
+      delay_format: smhdMy
+      craft:
+        name: '&f{name}'
+        name_multiple: '&f{amount} × {name}'
+        lore: ['{conditions}', '{ingredients}', '{crafting_time}&7Tiempo: {crafting_time}', '&eClic para forjar']
+      upgrade:
+        name: '&f{name}'
+        lore: ['{conditions}', '{ingredients}', '{lore}', '&eClic para mejorar']
+      none: {item: AIR}
+    queued_item:
+      slots: [44, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+      existing:
+        name: '&f{name}'
+        delay_format: smhdMy
+        lore: ['{queue}&7Faltan {time_left}', '{queue}&eClic para cancelar', '{ready}&eClic para recoger']
+      none: {item: AIR}

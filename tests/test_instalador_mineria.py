@@ -105,7 +105,13 @@ gui-layout:
     assert station.read_bytes() == originals[station]
     definitions=yaml.safe_load(dedicated.read_text("utf-8"))
     assert module.detect_forge(plugin,None) == station
-    assert len(definitions["recipes"]) == 26
+    assert len(definitions["recipes"]) == 17
+    gem_forge = station.with_name("forja-gemas.yml")
+    gem_definitions = yaml.safe_load(gem_forge.read_text("utf-8"))
+    assert len(gem_definitions["recipes"]) == 17
+    assert all(module.gem_output(recipe) for recipe in gem_definitions["recipes"].values())
+    assert not any(module.gem_output(recipe) for recipe in definitions["recipes"].values())
+    assert gem_definitions["gui-layout"]["items"]["recipe"]["upgrade"]["lore"]
     assert len(yaml.safe_load((plugin/"item/reliquia.yml").read_text())) == 5
     assert "BRUJULA_GEOLOGICA" not in tool
     assert "Linterna de Mitrilo" in tool["FAROL_MITRILO"]["base"]["name"]
@@ -191,7 +197,7 @@ gui-layout:
                                                    "    gem-sockets: ['1']\n", 1))
     module.install(plugin, station, True)
     assert "    gem-sockets: [" not in toolfile.read_text()
-    snapshot={p:p.read_bytes() for p in [*originals, dedicated, plugin/"item/reliquia.yml"]}
+    snapshot={p:p.read_bytes() for p in [*originals, dedicated, gem_forge, plugin/"item/reliquia.yml"]}
     module.install(plugin,station,True)
     assert all(p.read_bytes()==data for p,data in snapshot.items()),"second install changed YAML"
 template=(pack/"forja-minera.yml").read_text("utf-8")
@@ -305,3 +311,45 @@ for file in (pack/"TOOL_MINERIA_NUEVOS.yml", pack/"TOOL_EXISTENTES_PRESENTACION.
             if "ᴇsᴛᴀᴅísᴛɪᴄᴀs" in line or "ʜᴀʙɪʟɪᴅᴀᴅ" in line:
                 assert base["lore"][i-1] == "&f" and base["lore"][i+1] == "&f"
 print("PASS revision 8: spaced lore, quoted block sockets, legacy lore migration and idempotence")
+
+# Dedicated forge migration: preserve custom costs, other recipes, custom gem stats,
+# transfer recipes from legacy stations, maintain both station layouts and idempotency.
+with tempfile.TemporaryDirectory() as temp:
+    plugin = Path(temp)/"MMOItems"
+    (plugin/"item").mkdir(parents=True)
+    (plugin/"crafting-stations").mkdir()
+    (plugin/"item/MATERIAL.yml").write_text("PALADIO: {base: {material: IRON_INGOT}}\nMITRILO: {base: {material: PRISMARINE_CRYSTALS}}\nAMATISTA_RESONANTE: {base: {material: AMETHYST_SHARD}}\n")
+    gem_catalog = plugin/"item/GEM_STONE.yml"
+    gem_catalog.write_text("GEMA_RUBI_1:\n  base:\n    material: PAPER\n    attack-damage: 37\n")
+    stations=plugin/"crafting-stations"
+    prior=(pack/"forja-minera.yml").read_text()
+    old_gem=yaml.safe_load((pack/"forja-gemas.yml").read_text())["recipes"]["gema-veta-ii"]
+    custom={**old_gem,"crafting-time": 42}
+    dungeon={"output":"mmoitems{type=GEM_STONE,id=GEMA_RUBI_2}","crafting-time":7,
+             "ingredients":["mmoitem{type=GEM_STONE,id=GEMA_RUBI_1,amount=3}"]}
+    non_gem={"output":"mmoitems{type=TOOL,id=PICO_MITRILO}", "ingredients":["mmoitem{type=GEM_STONE,id=GEMA_RUBI_1,amount=1}"]}
+    legacy=stations/"forjaminera.yml"
+    legacy.write_text(module.replace_recipe_map(prior, {**module.strict_yaml(prior)["recipes"], "gema-veta-ii":custom}))
+    original=stations/"forja.yml"
+    original.write_text(yaml.safe_dump({"name":"Forja original","recipes":{"dungeon_ruby":dungeon,"other":non_gem},"gui-layout":{"slots":54}},sort_keys=False))
+    gem_only=stations/"gemas-viejas.yml";gem_only.write_text(yaml.safe_dump({"recipes":{"dungeon_ruby":dungeon}}))
+    initial={p:p.read_bytes() for p in [gem_catalog,legacy,original,gem_only]}
+    module.install_gem_forge(plugin,False)
+    assert all(p.read_bytes()==v for p,v in initial.items()) and not (stations/"forja-gemas.yml").exists()
+    module.install_gem_forge(plugin,True)
+    migrated=module.strict_yaml((stations/"forja-gemas.yml").read_text())["recipes"]
+    assert len(migrated)==17
+    assert migrated["gema-veta-ii"]==custom and migrated["dungeon_ruby"]==dungeon
+    assert "gema-rubi-2" not in migrated
+    assert module.strict_yaml(original.read_text())["recipes"] == {"other":non_gem}
+    assert module.strict_yaml(original.read_text())["gui-layout"] == {"slots":54}
+    assert module.strict_yaml(legacy.read_text())==module.strict_yaml(prior)
+    assert module.strict_yaml(gem_only.read_text())["recipes"] == {}
+    assert module.strict_yaml(gem_catalog.read_text())["GEMA_RUBI_1"]["base"]["attack-damage"]==37
+    ids=set(module.strict_yaml(gem_catalog.read_text()))
+    assert all(module.gem_output(recipe) in ids for recipe in migrated.values())
+    assert not any(module.gem_output(recipe).endswith("_IV") or module.gem_output(recipe)=="GEMA_VOLCANITA" for recipe in migrated.values())
+    snapshots={p:p.read_bytes() for p in [gem_catalog,legacy,original,gem_only,stations/"forja-gemas.yml"]}
+    module.install_gem_forge(plugin,True)
+    assert all(p.read_bytes()==v for p,v in snapshots.items()),"gem migration is not idempotent"
+print("PASS dedicated gem forge: custom recipes moved, duplicate removed, other recipes and gem stats preserved")

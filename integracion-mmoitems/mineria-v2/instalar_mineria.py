@@ -445,6 +445,119 @@ def prepare_tool_definitions(original: str, incoming: str, legacy: str) -> str:
         base["revision-id"] = max(previous_revision, old_revision + int(changed))
     return yaml.safe_dump(definitions, allow_unicode=True, sort_keys=False, width=1000000)
 
+def gem_output(recipe):
+    """Recognize actual GEM_STONE output, not a gem consumed by other recipes."""
+    if not isinstance(recipe, dict):
+        return None
+    output = recipe.get("output")
+    if not isinstance(output, str) or not re.fullmatch(r"mmoitems\{[^{}]+\}", output.strip(), re.I):
+        return None
+    fields = dict((k.lower(), v.strip().strip("\"'")) for k, v in
+                  re.findall(r"([a-zA-Z-]+)\s*=\s*([^,;}]+)", output))
+    if fields.get("type", "").upper() != "GEM_STONE":
+        return None
+    return fields.get("id", "").upper() or None
+
+def replace_recipe_map(text, recipes):
+    """Replace only recipes, retaining GUI, command and station settings byte-for-byte."""
+    data = strict_yaml(text)
+    if data.get("recipes") == recipes:
+        return text
+    node = yaml.compose(text, Loader=yaml.SafeLoader)
+    entries = node.value
+    index = next((i for i,(key,_) in enumerate(entries) if key.value == "recipes"), None)
+    if index is None:
+        raise ValueError("Estación sin sección recipes")
+    key, _ = entries[index]
+    if key.start_mark.column != 0:
+        raise ValueError("Formato de estación no admitido")
+    lines = text.splitlines(keepends=True)
+    first = key.start_mark.line
+    last = entries[index+1][0].start_mark.line if index+1<len(entries) else len(lines)
+    block = yaml.safe_dump({"recipes": recipes}, allow_unicode=True, sort_keys=False, width=180)
+    result = "".join(lines[:first]) + block + "".join(lines[last:])
+    data["recipes"] = recipes
+    if strict_yaml(result) != data:
+        raise ValueError("Forja de Gemas: se alteraría configuración ajena")
+    return result
+
+def plan_gem_forge(plugin, changes, external_forge=None):
+    """Transfer installed recipes verbatim by content; never overwrite customized costs."""
+    target = plugin / "crafting-stations" / "forja-gemas.yml"
+    template = (ROOT / "forja-gemas.yml").read_text(encoding="utf-8")
+    default = strict_yaml(template)["recipes"]
+    existing = target.read_text(encoding="utf-8") if target.exists() else template
+    chosen = dict(strict_yaml(existing)["recipes"]) if target.exists() else {}
+    def append(key, definition):
+        if any(definition == previous for previous in chosen.values()):
+            return
+        unique = key
+        n = 2
+        while unique in chosen:
+            unique = f"{key}-traslado-{n}"
+            n += 1
+        chosen[unique] = definition
+
+    paths = set((plugin / "crafting-stations").glob("*.yml"))
+    paths.update(path for path in changes if path.parent == target.parent)
+    if external_forge is not None:
+        paths.add(external_forge)
+    for path in sorted(paths):
+        if path == target:
+            continue
+        text = changes.get(path)
+        if text is None:
+            text = path.read_text(encoding="utf-8")
+        if "GEM_STONE" not in text.upper():
+            continue
+        recipes = strict_yaml(text).get("recipes")
+        if not isinstance(recipes, dict):
+            continue
+        moved = {key: value for key, value in recipes.items() if gem_output(value)}
+        if not moved:
+            continue
+        for key, value in moved.items():
+            append(str(key), value)
+        changes[path] = replace_recipe_map(text, {key:value for key,value in recipes.items() if key not in moved})
+        print(f"Forja de Gemas: {len(moved)} recetas trasladadas desde {path.name}")
+    for key, value in default.items():
+        if not any(gem_output(other) == gem_output(value) for other in chosen.values()):
+            append(key, value)
+    # Keep the shipped combat/mining/arcane grouping on a newly installed forge.
+    if not target.exists():
+        ordered = {}
+        for value in default.values():
+            ordered.update((k, v) for k,v in chosen.items() if gem_output(v) == gem_output(value))
+        ordered.update(chosen)
+        chosen = ordered
+    changes[target] = repair_recipe_view(replace_recipe_map(existing, chosen), template)
+
+def install_gem_forge(plugin, apply):
+    """Focused update: existing gem templates/stats and non-gem recipes remain intact."""
+    changes = {}
+    matches = [p for p in (plugin / "item").glob("*.yml") if p.stem.upper() == "GEM_STONE"]
+    if len(matches) != 1:
+        raise ValueError("No se encontró un único catálogo GEM_STONE.yml")
+    dest = matches[0]
+    contents = dest.read_text(encoding="utf-8")
+    for name in ("GEM_STONE_MINERIA_NUEVOS.yml", "GEM_STONE_RAMAS_MINERAS.yml", "GEM_STONE_AMATISTA.yml"):
+        contents, _, added = merge_items(contents, (ROOT/name).read_text(encoding="utf-8"), "GEM_STONE", only_missing=True)
+        if added:
+            print(f"Gemas faltantes: {', '.join(added)}")
+    changes[dest] = contents
+    fmt = plugin / "language/lore-formats/gema-minera.yml"
+    if not fmt.exists():
+        changes[fmt] = (ROOT / "gema-minera.yml").read_text(encoding="utf-8")
+    material_files = [p for p in (plugin/"item").glob("*.yml") if p.stem.upper() == "MATERIAL"]
+    if len(material_files) != 1:
+        raise ValueError("No se encontró un único catálogo MATERIAL.yml")
+    available = strict_yaml(material_files[0].read_text(encoding="utf-8"))
+    missing = {"PALADIO", "MITRILO", "AMATISTA_RESONANTE"} - available.keys()
+    if missing:
+        raise ValueError(f"Faltan materiales: {', '.join(sorted(missing))}. Instala los materiales mineros primero.")
+    plan_gem_forge(plugin, changes)
+    save_changes(plugin, changes, apply)
+
 def install(plugin: Path, forge: Path, apply: bool):
     changes: dict[Path, str] = {}
     for typ, src in TYPES.items():
@@ -482,6 +595,9 @@ def install(plugin: Path, forge: Path, apply: bool):
             new, changed_branches, added_branches = merge_items(new, branches, typ)
             replaced.extend(changed_branches)
             added.extend(added_branches)
+            new, _, added_amethyst = merge_items(new, (ROOT/"GEM_STONE_AMATISTA.yml").read_text(encoding="utf-8"),
+                                                  typ, only_missing=True)
+            added.extend(added_amethyst)
         for item, permission in (
                 ([("COMPACTADOR", "hydev.mineria.hechizados")]
                  if typ == "MATERIAL" else
@@ -518,10 +634,14 @@ def install(plugin: Path, forge: Path, apply: bool):
         retired = retire_lantern_recipes(original)
         if retired != original:
             changes[path] = retired
+    plan_gem_forge(plugin, changes, forge)
     for fmt in ("gema-minera", "reliquia-compacta", "herramienta-minera"):
         target = plugin / "language/lore-formats" / (fmt + ".yml")
         if fmt in ("gema-minera", "herramienta-minera") or not target.exists():
             changes[target] = (ROOT / (fmt + ".yml")).read_text(encoding="utf-8")
+    save_changes(plugin, changes, apply)
+
+def save_changes(plugin, changes, apply):
     for path, new in changes.items():
         if path.exists():
             strict_yaml(path.read_text(encoding="utf-8"))
@@ -580,12 +700,16 @@ def main():
     parser.add_argument("plugin",help="Ruta a plugins/MMOItems del servidor")
     parser.add_argument("--forja",help="Ruta al YAML de la Forja original (si no contiene picoperdido)")
     parser.add_argument("--aplicar",action="store_true",help="Aplicar cambios con respaldo")
+    parser.add_argument("--solo-gemas",action="store_true",help="Instalar solo Forja de Gemas, trasladar recetas y completar gemas faltantes")
     args=parser.parse_args()
     plugin=Path(args.plugin).expanduser().resolve()
     if not (plugin / "item").is_dir():
         parser.error("No existe plugins/MMOItems/item")
     try:
-        install(plugin,detect_forge(plugin,args.forja),args.aplicar)
+        if args.solo_gemas:
+            install_gem_forge(plugin,args.aplicar)
+        else:
+            install(plugin,detect_forge(plugin,args.forja),args.aplicar)
     except (ValueError,OSError,UnicodeError) as error:
         print(f"Error: {error}",file=sys.stderr)
         sys.exit(2)

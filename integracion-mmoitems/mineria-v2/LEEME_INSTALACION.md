@@ -69,7 +69,7 @@ El tipo personalizado RELIQUIA debe estar registrado como en la instalación del
 El instalador fusiona las cinco reliquias, actualiza las herramientas y el lore de
 Rubí, Ónice y Amatista I–III, e instala sus formatos. Para una instalación manual,
 fusiona las entradas por ID en sus tipos, copia los tres formatos en
-`MMOItems/language/lore-formats/` y la estación en `MMOItems/crafting-stations/`.
+`MMOItems/language/lore-formats/` y las dos estaciones en `MMOItems/crafting-stations/`.
 Las herramientas usan ranuras reales de MMOItems con color de texto `'1'`.
 El formato se escribe como lista YAML de bloque, incluso en la instalación
 automática:
@@ -97,8 +97,8 @@ estén habilitados en su configuración; conserva las gemas y respaldos del
 servidor. Prueba un pico existente con una gema instalada y uno recién generado
 antes de actualizar en producción. No se cambian los atributos ni el balance.
 
-La estación `forja-minera` incluye las diez herramientas, el Compactador,
-la Llave Resonante, la Carga Resonante, las cinco reliquias y nueve recetas de gemas. Si la forja anterior
+La estación `forja-minera` incluye las herramientas, el Compactador,
+la Llave Resonante, la Carga Resonante y las cinco reliquias (17 recetas en total). Si la forja anterior
 contiene recetas propias del Guante Minero o el Compactador, el instalador usa esas
 recetas. Puedes señalarla con `--forja /ruta/forja.yml`.
 
@@ -108,15 +108,53 @@ son instantáneas. Instala juntos este JAR y las recetas. La Forja conserva las 
 de la herramienta consumida y añade una ranura vacía. Prueba primero con un ejemplar
 de prueba y comprueba también el bono de una gema de dungeons tras la mejora.
 
-### Gemas de minería
+### Forja de Gemas independiente
 
-GEM_STONE_RAMAS_MINERAS.yml contiene las 17 plantillas nuevas. El instalador las
-fusiona por ID. El Pico Perdido conserva su botín de dungeons. El Pico de Mitrilo y
-el Templado tienen un 1 % por mena natural de encontrar Veta I, Magnetita I,
-Fluorita I o Volcanita, con la misma probabilidad dentro del grupo. La Forja
-Minera fabrica Diamante Loco I con diamantes y Amatista Resonante. También permite
-subir las cuatro ramas a II y III. Los grados IV salen de las geodas reservadas.
-Volcanita tiene un único grado.
+La estación `forja-gemas.yml` contiene **17 recetas** por defecto:
+
+| Familia | Mejora | Ingredientes |
+| --- | --- | --- |
+| Rubí de Filo, Ónice de Vigor y Amatista de combate | II / III | 2 del grado anterior + 4 / 8 Paladio |
+| Veta, Magnetita, Fluorita | II / III | 2 del grado anterior + 8 / 12 Mitrilo |
+| Diamante Loco | I / II / III | costo original: 8 diamantes + 4 Amatista Resonante; luego 2 del grado anterior + 8 / 12 Amatista Resonante |
+| Amatistas cristalizadas del Pico de Amatista | Refinada / Arcana | 2 de la calidad anterior + 2 / 4 Amatista Resonante |
+
+Las gemas de combate no exigen un nivel minero para refinarlas. Las ramas mantienen
+sus permisos (Minería 18; Diamante Loco y amatistas cristalizadas, 22).
+Los grados I proceden de su fuente original (excepto Diamante Loco I, fabricable).
+**Volcanita y las cuatro gemas IV no se fabrican**: se conservan sus hallazgos
+y geodas. No se modifican atributos, colores de ranura ni IDs.
+
+Si ya tienes el JAR y la integración minera instalados, recoge las creaciones
+pendientes en las estaciones viejas, apaga el servidor y ejecuta:
+
+```bash
+python3 instalar_mineria.py /ruta/servidor/plugins/MMOItems --solo-gemas
+python3 instalar_mineria.py /ruta/servidor/plugins/MMOItems --solo-gemas --aplicar
+```
+
+La opción instala las plantillas de gemas que falten, conserva las existentes
+y traslada las recetas de fabricación con salida GEM_STONE desde las estaciones
+instaladas a `forja-gemas.yml`. Conserva sus ingredientes, tiempos y requisitos,
+sin duplicar recetas idénticas ni sustituir una receta personalizada por el
+default. Las recetas ajenas permanecen en sus estaciones. La instalación completa
+también incluye el traslado. Si deseas hacerlo manualmente, copia
+`forja-gemas.yml` y actualiza `forja-minera.yml`, retirando las recetas de gemas
+de otras estaciones si existen; fusiona las definiciones de las gemas faltantes,
+incluido `GEM_STONE_AMATISTA.yml`, no sobrescribas el catálogo entero.
+
+Para el NPC, configura la acción ejecutada **por consola** con el nombre del
+jugador real:
+
+```text
+mi stations open forja-gemas JUGADOR
+```
+
+No requiere un JAR nuevo ni permisos de administración para el jugador. Reinicia
+el servidor y verifica la carga y las recetas. El Pico Perdido conserva su botín
+de dungeons; el Pico de Mitrilo y el Templado tienen 1 % base de hallar Veta I,
+Magnetita I, Fluorita I o Volcanita en menas naturales; Maestría aumenta esa
+probabilidad.
 
 ### Medidor de geodas
 
@@ -124,9 +162,9 @@ Desde Minería 22, cada mena natural de diamante, esmeralda o redstone suma
 0,5 % de avance; no se requiere un pico específico. La Lupa de Espato aumenta
 el avance un 30 %. El medidor permanece visible 12 segundos después de minar
 y el progreso pertenece al jugador, no a la herramienta. Al alcanzar 100 %
-se revela una geoda si hay roca adyacente en una zona permitida y las cuatro
-gemas IV y la llave están registradas. Si no es posible, el medidor queda
-completo hasta la próxima mena apta. La ubicación se reserva por diez minutos.
+se revela un modelo 3D de geoda si hay aire visible cerca del jugador en una zona
+permitida y las cuatro gemas IV y la llave están registradas. Si no es posible,
+el medidor queda completo; vuelve a minar o agáchate y usa la llave en aire libre. La ubicación se reserva por diez minutos.
 Usa una Llave Resonante, agáchate y haz clic derecho para alternar Veta,
 Magnetita, Fluorita y Diamante Loco IV; clic de pie para abrir. Diamante Loco
 también consume un III.

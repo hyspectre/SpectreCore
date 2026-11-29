@@ -41,7 +41,7 @@ Las reglas completas, las convenciones de UX y el flujo obligatorio están en [A
 | Cocina | Calderos, actividades culinarias simplificadas, 15 recetas y 45 resultados por calidad |
 | Relicario | Accesorios consumibles de desbloqueo permanente, bonificaciones simultáneas, colecciones e hitos; el catálogo base auditado incluye 37 reliquias |
 | Trabajos y tesoros | Contratos de minero, granjero y cazador, recompensas, tablón de abastecimiento y encargos |
-| Minería | Paladio, Mitrilo, herramientas especializadas, resonancia, gemas, geodas, Duendes y Prospectores, Taller del Minero y Forja Minera |
+| Minería | Paladio, Mitrilo, herramientas especializadas, resonancia, gemas, geodas, Duendes y Prospectores, Taller del Minero, Forja Minera y Forja de Gemas |
 | Slayer | Misiones, progresión, contratos de dificultad, jefes y recompensas |
 | Mazmorras | Controladores de combate y portal de extracción dependiente del registro de expediciones |
 | El Mago | Centro de conocimiento y navegación por categorías; menús independientes y configurables |
@@ -68,6 +68,8 @@ AuraSkills es la fuente de experiencia, nivel, Luck y menú de progresión. Por 
 **Geodas resonantes:** desde nivel 22, las menas naturales de diamante, esmeralda y redstone acumulan progreso persistente. Al 100 %, aparece un modelo privado de Display Entities en aire visible cercano al jugador, que no altera bloques. Si no hay lugar seguro o capacidad, conserva el medidor y reintenta al minar o al agacharse y usar la llave en aire libre. La Llave Resonante permite seleccionar y abrir el núcleo (clic inicial o agachado para cambiar; clic de pie para confirmar). Por defecto 200 menas, 100 con Maestría V, antes de la Lupa de Espato.
 
 **Maestría Minera:** `/spectrecore mineria maestria` (acción de NPC como jugador). Cinco ramas persistentes de cinco rangos, desbloqueadas con los hitos 6/15/18/18/22. Las compras usan monedas y minerales hechizados existentes; las probabilidades reales se calculan con el pico sostenido, Luck, gemas y requisitos vigentes. Precios, bonificaciones, iconos y modelo en `modules/tesoros/mineria.yml`. Paladio 1,25/2/3 % y Mitrilo 3/5 % base; sin recarga compartida para estos dos minerales. Los demás tesoros mantienen su recarga.
+
+**Forja de Gemas:** estación independiente de MMOItems, `forja-gemas`, con 17 recetas de refinamiento de gemas de combate, ramas mineras y cristalización arcana. Las nueve recetas de rama mantienen sus costos; la Forja Minera queda con 17 recetas no destinadas a gemas. Los grados IV continúan en geodas y la Volcanita es un hallazgo. Consulta [instalación y traslado](integracion-mmoitems/mineria-v2/LEEME_INSTALACION.md#forja-de-gemas-independiente). No se necesita actualizar el JAR para este cambio.
 
 No reemplaces los IDs de ítems preexistentes, ni mezcles las antiguas recetas y paquetes mineros sin verificar el catálogo efectivo.
 

@@ -72,3 +72,14 @@ permanece pendiente en Paper.
 - Se incrementan únicamente las probabilidades base antiguas exactas al migrar una configuración sin Maestría; se respalda en `backups/maestria-minera-v1/`. Se elimina la recarga compartida para el hallazgo de Paladio y Mitrilo; permanece la exclusividad por mena y las restricciones de nivel, contrato y menas naturales.
 - La geoda ya no usa marcadores de partículas. Modelo privado de bloques Display y una Interaction, configurable, acotado, sin reemplazar terreno. Busca aire visible en radio 4; si no hay sitio o cupo conserva 100 %; agacharse y usar la llave en aire permite reintentar sin otra mena. El modelo se retira al abrir, expirar, salir de rango, desconectarse o recargar; los anclajes PDC retienen fecha de expiración y selección, y los antiguos en roca se reubican al acercarse. Las partículas de gemas siguen siendo feedback de recompensa.
 - NPC: configurar la acción como jugador `/spectrecore mineria maestria`. No requiere nuevos MMOItems. Prueba ingame pendiente: túneles estrechos, regiones, geoda privada, compra con fondos/materiales, rango V, relog, abrir con llave y Diamante Loco III. En una compra ambigua revisar inventario, rango y saldo antes de usar `/spectrecore trabajos resolver <uuid>`.
+
+### Forja de Gemas (29/11/2026)
+
+Dos estaciones independientes: `forja-minera` (17 recetas) y `forja-gemas`
+(17 recetas predeterminadas: nueve trasladadas, seis de combate, dos cristalizadas).
+El modo `--solo-gemas` completa únicamente las plantillas de gemas faltantes,
+traslada recetas con salida GEM_STONE y conserva las definiciones existentes,
+sin duplicar recetas idénticas. Recoger las colas de fabricación antes del traslado.
+Ningún cambio en Java, AuraSkills, MythicMobs ni habilidades. Comprobar carga de
+ambas estaciones en MMOItems y enlace del NPC; el contenido de las estaciones
+reales del servidor no está en el repositorio.
