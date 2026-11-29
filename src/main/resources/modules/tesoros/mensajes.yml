@@ -67,7 +67,9 @@ AmethystField:
 MiningEncounters:
   duende: "<gold>✦ ¡Un Duende del Oro salió de las rocas!"
   prospector: "<light_purple>✦ ¡Has despertado a un Prospector Antiguo!"
+  prospector-mitrilo: "<aqua>✦ ¡Un Prospector de Mitrilo emerge de las rocas!"
   recompensa: "<green>✦ Hallazgo minero: <white>{cantidad} {nombre}"
+  cenit: "<gold>✦ Botín excepcional: <white>{cantidad} {nombre}"
 
 MiningMastery:
   no-disponible: "<red>La mejora no está disponible. Inténtalo más tarde."

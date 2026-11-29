@@ -83,3 +83,17 @@ sin duplicar recetas idénticas. Recoger las colas de fabricación antes del tra
 Ningún cambio en Java, AuraSkills, MythicMobs ni habilidades. Comprobar carga de
 ambas estaciones en MMOItems y enlace del NPC; el contenido de las estaciones
 reales del servidor no está en el repositorio.
+
+### Prospector de Mitrilo (29/11/2026)
+
+Tercer encuentro minero, mismo límite global y protección contra menas
+colocadas/automatización. Requiere hito de Mitrilo (18) y contrato mínimo
+configurado, tanto al aparecer como al cobrar. Lapislázuli y redstone con
+3 % base y recarga personal de 120 s; 2–4 Mitrilos y 12 % base de Cénit.
+Luck afecta la aparición y el botín raro, y la reliquia de prospectores
+afecta la aparición. Se conservan los botines de los dos encuentros
+anteriores y la recompensa de nivel 10. MythicMobs define IA y habilidades,
+SpectreCore entrega botín sin duplicarlo. Instalar JAR y ambos YAML de mobs
+y skills; actualizar los textos de AuraSkills. Comprobar el parser de
+MythicMobs, la embestida, el botín y la presencia de ambos ítems MMOItems
+dentro de Paper. No hay nuevas plantillas ni permisos.

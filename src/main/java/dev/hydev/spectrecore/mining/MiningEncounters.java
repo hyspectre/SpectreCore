@@ -11,6 +11,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Difficulty;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -106,13 +107,21 @@ public final class MiningEncounters implements Listener {
     private boolean trigger(String kind, Material ore) {
         return config().getStringList("encuentros."+kind+".menas").contains(ore.name());
     }
+    private boolean canEncounter(Player player,String kind) {
+        return switch(kind) {
+            case "duende" -> progression.meets(player,"duendes");
+            case "prospector" -> progression.meets(player,"resonancia");
+            case "prospector-mitrilo" -> progression.meets(player,"mitrilo") && progression.mithrilContract(player);
+            default -> false;
+        };
+    }
     public void naturalOreBroken(Player player, Block block) {
         if (!enabled || player.getGameMode()!=GameMode.SURVIVAL || !player.isOnline()
                 || player.getWorld().getDifficulty()==Difficulty.PEACEFUL)return;
         String kind = trigger("duende",block.getType())?"duende":
-                trigger("prospector",block.getType())?"prospector":null;
-        if(kind==null) return;
-        if(!progression.meets(player,kind.equals("duende")?"duendes":"resonancia"))return;
+                trigger("prospector",block.getType())?"prospector":
+                trigger("prospector-mitrilo",block.getType())?"prospector-mitrilo":null;
+        if(kind==null || !canEncounter(player,kind)) return;
         String key="encuentros."+kind+".";
         YamlConfiguration cfg=config();
         int cap=cfg.getInt("encuentros.max-activos",12);
@@ -134,7 +143,9 @@ public final class MiningEncounters implements Listener {
                 luck.stat(player),
                 cfg.getDouble("suerte.encuentros.incremento-relativo-por-punto",1.5),
                 cfg.getDouble("suerte.encuentros.multiplicador-maximo",2.0));
-        chance = Math.min(100, chance * (1 + miningBonus(plugin, player, kind + "_chance") / 100));
+        // The existing Prospectors relic applies to encounters of both kinds.
+        String spawnBonus=kind.equals("prospector-mitrilo")?"prospector_chance":kind+"_chance";
+        chance = Math.min(100, chance * (1 + miningBonus(plugin, player, spawnBonus) / 100));
         if(ThreadLocalRandom.current().nextDouble(100)>=chance) {
             pending.remove(reserve);
             return;
@@ -147,7 +158,8 @@ public final class MiningEncounters implements Listener {
                 if(!enabled || !plugin.isEnabled() || !player.isOnline() ||
                         !player.getUniqueId().equals(owner) || player.getWorld()!=original.getWorld() ||
                         player.getLocation().distanceSquared(original)>400) return;
-                if(active.size()>=cap)return;
+                if(player.getGameMode()!=GameMode.SURVIVAL || !canEncounter(player,kind)
+                        || player.getWorld().getDifficulty()==Difficulty.PEACEFUL || active.size()>=cap)return;
                 Location spawn=findLocation(player,original);
                 if(spawn==null)return;
                 String mobId=cfg.getString(key+"mob","");
@@ -164,17 +176,22 @@ public final class MiningEncounters implements Listener {
                     mob.setTarget(player);
                 }
                 timer.put(owner,System.currentTimeMillis());
-                player.sendMessage(kind.equals("duende")
-                        ? Settings.message("tesoros","MiningEncounters.duende",
-                            "<gold>✦ ¡Un Duende del Oro salió de las rocas!")
-                        : Settings.message("tesoros","MiningEncounters.prospector",
-                            "<light_purple>✦ ¡Has despertado a un Prospector Antiguo!"));
+                player.sendMessage(switch(kind) {
+                    case "duende" -> Settings.message("tesoros","MiningEncounters.duende",
+                            "<gold>✦ ¡Un Duende del Oro salió de las rocas!");
+                    case "prospector-mitrilo" -> Settings.message("tesoros","MiningEncounters.prospector-mitrilo",
+                            "<aqua>✦ ¡Un Prospector de Mitrilo emerge de las rocas!");
+                    default -> Settings.message("tesoros","MiningEncounters.prospector",
+                            "<light_purple>✦ ¡Has despertado a un Prospector Antiguo!");
+                });
                 player.playSound(player.getLocation(),
                         Settings.sound("tesoros","MiningEncounters.sonido-encuentro",Sound.BLOCK_AMETHYST_BLOCK_CHIME),
                         Settings.f("tesoros","MiningEncounters.volumen",0.7f),
-                        kind.equals("duende")
-                                ? Settings.f("tesoros","MiningEncounters.tono-duende",1.7f)
-                                : Settings.f("tesoros","MiningEncounters.tono-prospector",0.7f));
+                        switch(kind) {
+                            case "duende" -> Settings.f("tesoros","MiningEncounters.tono-duende",1.7f);
+                            case "prospector-mitrilo" -> Settings.f("tesoros","MiningEncounters.tono-prospector-mitrilo",1.1f);
+                            default -> Settings.f("tesoros","MiningEncounters.tono-prospector",0.7f);
+                        });
             } finally { pending.remove(reserve); }
         });
     }
@@ -213,7 +230,9 @@ public final class MiningEncounters implements Listener {
                 cfg.getDouble(root+"probabilidad",0),stat,
                 cfg.getDouble("suerte.botin.incremento-relativo-por-punto",1),
                 cfg.getDouble("suerte.botin.multiplicador-maximo",1.8));
-        chance = Math.min(100, chance * (1 + miningBonus(plugin, player, kind + "_chance") / 100));
+        // Keep existing rewards unchanged. The new encounter's Cénit is boosted only by Luck.
+        if(!kind.equals("prospector-mitrilo"))
+            chance = Math.min(100, chance * (1 + miningBonus(plugin, player, kind + "_chance") / 100));
         if(ThreadLocalRandom.current().nextDouble(100)>=chance)return;
         int min=cfg.getInt(root+"minimo",1),max=cfg.getInt(root+"maximo",1);
         if(min<1||max<min||max>32)return;
@@ -225,11 +244,13 @@ public final class MiningEncounters implements Listener {
                     ThreadLocalRandom.current().nextDouble(100));
         String id=cfg.getString(root+"id","");
         String type=cfg.getString(root+"tipo","MATERIAL");
-        if(!id.matches("[A-Z0-9_]{2,64}") || !type.equals("MATERIAL"))return;
+        boolean cenit=kind.equals("prospector-mitrilo") && suffix.equals("cenit");
+        if(!id.matches("[A-Z0-9_]{2,64}") || !(cenit
+                ? type.equals("CONSUMABLE") && id.equals("MEJORA_ARMA1") : type.equals("MATERIAL")))return;
         ItemStack item=mmo.build(type,id,amount);
         if(item==null) {
             if(warned.add(type+":"+id))
-                plugin.getLogger().warning("Encuentros mineros: falta material de recompensa "+type+":"+id);
+                plugin.getLogger().warning("Encuentros mineros: falta recompensa "+type+":"+id);
             return;
         }
         for(ItemStack remaining:player.getInventory().addItem(item).values()) {
@@ -239,6 +260,21 @@ public final class MiningEncounters implements Listener {
                 drop.setPickupDelay(10);
             });
         }
+        if(cenit) {
+            player.sendMessage(Settings.message("tesoros","MiningEncounters.cenit",
+                    "<gold>✦ Botín excepcional: <white>{cantidad} {nombre}",
+                    "cantidad",amount,"nombre",cfg.getString(root+"nombre","Cénit")));
+            player.playSound(player.getLocation(),
+                    Settings.sound("tesoros","MiningEncounters.sound-cenit",Sound.ENTITY_PLAYER_LEVELUP),
+                    Settings.f("tesoros","MiningEncounters.volumen-cenit",0.7f),
+                    Settings.f("tesoros","MiningEncounters.tono-cenit",1.3f));
+            Particle sparkle=Settings.particle("tesoros","MiningEncounters.particle-cenit",Particle.END_ROD);
+            if(sparkle.getDataType()==Void.class)
+                player.spawnParticle(sparkle,player.getLocation().add(0,1,0),
+                        Math.clamp(Settings.i("tesoros","MiningEncounters.particulas-cenit",20),0,64),
+                        0.45,0.6,0.45,0.02);
+            return;
+        }
         player.sendMessage(Settings.message("tesoros","MiningEncounters.recompensa",
                 "<green>✦ Hallazgo minero: <white>{cantidad} {nombre}",
                 "cantidad",amount,"nombre",cfg.getString(root+"nombre","Material raro")));
@@ -247,7 +283,7 @@ public final class MiningEncounters implements Listener {
     @EventHandler public void death(EntityDeathEvent event) {
         Entity entity=event.getEntity();
         String kind=entity.getPersistentDataContainer().get(kindKey,PersistentDataType.STRING);
-        if(!"duende".equals(kind)&&!"prospector".equals(kind))return;
+        if(kind==null || !List.of("duende","prospector","prospector-mitrilo").contains(kind))return;
         active.remove(entity.getUniqueId());
         // No vanilla drops alongside the native rewards.
         event.getDrops().clear();
@@ -260,9 +296,13 @@ public final class MiningEncounters implements Listener {
         if(owner==null || !owner.isOnline() || owner.getGameMode()!=GameMode.SURVIVAL
                 || owner.getWorld()!=entity.getWorld()
                 || owner.getLocation().distanceSquared(entity.getLocation())>48*48)return;
+        if(kind.equals("prospector-mitrilo") && !canEncounter(owner,kind))return;
         double stat=luck.stat(owner);
         if(kind.equals("duende"))reward(owner,kind,"chatarra",stat);
-        else {
+        else if(kind.equals("prospector-mitrilo")) {
+            reward(owner,kind,"mitrilo",stat);
+            reward(owner,kind,"cenit",stat);
+        } else {
             reward(owner,kind,"chatarra",stat);
             reward(owner,kind,"paladio",stat);
             reward(owner,kind,"fragmento",stat);

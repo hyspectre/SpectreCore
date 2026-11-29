@@ -14,7 +14,7 @@ assert rewards["patterns"] == [
 ]
 assert 30 not in rewards.get("levels",{})
 assert "tesoromineria1" not in str(rewards)
-assert set(mobs)=={"HYDEV_DUENDE_MINERO","HYDEV_PROSPECTOR_ANTIGUO"}
+assert set(mobs)=={"HYDEV_DUENDE_MINERO","HYDEV_PROSPECTOR_ANTIGUO","HYDEV_PROSPECTOR_MITRILO"}
 assert {"CHATARRA_MECANICA","CHATARRA_ANTIGUA","FRAGMENTO_PICO_PERDIDO"}==set(materials)
 assert all(m["Options"]["PreventOtherDrops"] for m in mobs.values())
 assert cfg["probabilidades"]["mineria"]=={"tier1":1.25,"tier2":2.0,"tier3":3.0}
@@ -23,6 +23,16 @@ assert cfg["encuentros"]["max-activos"]<=16
 assert cfg["encuentros"]["duende"]["mob"] in mobs
 assert cfg["encuentros"]["prospector"]["mob"] in mobs
 assert cfg["encuentros"]["prospector"]["botin"]["paladio"]["id"]=="PALADIO"
+mithril=cfg["encuentros"]["prospector-mitrilo"]
+assert mithril["mob"]=="HYDEV_PROSPECTOR_MITRILO"
+assert set(mithril["menas"])=={"LAPIS_ORE","DEEPSLATE_LAPIS_ORE","REDSTONE_ORE","DEEPSLATE_REDSTONE_ORE"}
+assert mithril["probabilidad"]==3 and mithril["recarga-segundos"]==120
+assert mithril["botin"]=={
+    "mitrilo":{"tipo":"MATERIAL","id":"MITRILO","nombre":"Mitrilo","probabilidad":100.0,"minimo":2,"maximo":4},
+    "cenit":{"tipo":"CONSUMABLE","id":"MEJORA_ARMA1","nombre":"Cénit","probabilidad":12.0,"minimo":1,"maximo":1},
+}
+assert "Drops" not in mobs[mithril["mob"]]
+assert all(not set(mithril["menas"]) & set(cfg["encuentros"][k]["menas"]) for k in ("duende","prospector"))
 for key in ("hallazgos","encuentros","botin"):
     assert 0<=cfg["suerte"][key]["incremento-relativo-por-punto"]<=10
     assert 1<=cfg["suerte"][key]["multiplicador-maximo"]<=5
@@ -41,6 +51,12 @@ assert "ThreadLocalRandom.current().nextDouble(100)" in encounters
 assert "MiningLuckRules.chance(" in encounters and "MiningLuckRules.quantity(" in encounters
 assert "getPersistentDataContainer()" in encounters and "EntityDeathEvent" in encounters
 assert "event.getDrops().clear()" in encounters and "getKiller()" in encounters
+assert 'case "prospector-mitrilo" -> progression.meets(player,"mitrilo") && progression.mithrilContract(player)' in encounters
+assert 'if(kind.equals("prospector-mitrilo") && !canEncounter(owner,kind))return;' in encounters
+assert 'type.equals("CONSUMABLE") && id.equals("MEJORA_ARMA1")' in encounters
+assert 'reward(owner,kind,"mitrilo",stat);' in encounters and 'reward(owner,kind,"cenit",stat);' in encounters
+assert encounters.index('player.getInventory().addItem(item)') < encounters.index('if(cenit) {')
+assert 'return progression.mithrilContract(player);' in mining
 assert "maxMultiplier" in rules and "bonusCapPercent" in rules
 assert "qualityRoll" in rules
 assert "MiningLuckRules.qualityRoll(" in mining

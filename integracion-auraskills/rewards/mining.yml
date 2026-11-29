@@ -55,8 +55,8 @@ levels:
     - type: permission
       permission: hydev.mineria.mitrilo
       value: true
-      menu_message: "\n&8✦ &6ᴅᴇsᴄᴜʙʀɪᴍɪᴇɴᴛᴏ ᴅᴇʟ ᴍɪᴛʀɪʟᴏ &8· &7Mitrilo y picos de Mitrilo"
-      chat_message: "\n&6✦ &fᴍɪɴᴇʀíᴀ 18 &8│ &eᴅᴇsᴄᴜʙʀɪᴍɪᴇɴᴛᴏ ᴅᴇʟ ᴍɪᴛʀɪʟᴏ &8· &fBusca Mitrilo y forja un pico capaz de marcar vetas"
+      menu_message: "\n&8✦ &6ᴅᴇsᴄᴜʙʀɪᴍɪᴇɴᴛᴏ ᴅᴇʟ ᴍɪᴛʀɪʟᴏ &8· &7Mitrilo, picos y Prospector de Mitrilo"
+      chat_message: "\n&6✦ &fᴍɪɴᴇʀíᴀ 18 &8│ &eᴅᴇsᴄᴜʙʀɪᴍɪᴇɴᴛᴏ ᴅᴇʟ ᴍɪᴛʀɪʟᴏ &8· &fBusca Mitrilo y Prospectores en lapislázuli y redstone natural"
   22:
     - type: permission
       permission: hydev.mineria.arcana

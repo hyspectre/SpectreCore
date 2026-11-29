@@ -63,3 +63,37 @@ HYDEV_PROSPECTOR_ANTIGUO:
     - skill{s=HYDEV_PROSPECTOR_DESPERTAR} @self ~onSpawn
     - skill{s=HYDEV_PROSPECTOR_TERREMOTO} @self ~onTimer:180 0.65
     - skill{s=HYDEV_PROSPECTOR_GUARDIA} @self ~onDamaged 0.25
+
+HYDEV_PROSPECTOR_MITRILO:
+  Type: HUSK
+  Display: '<gradient:#538AAB:#A1F4E6>Prospector de Mitrilo</gradient>'
+  Health: 240
+  Damage: 9
+  Faction: HydevMineria
+  Options:
+    NoAI: false
+    FollowRange: 24
+    MovementSpeed: 0.29
+    Scale: 1.08
+    Despawn: true
+    PreventOtherDrops: true
+    KnockbackResistance: 0.35
+  Equipment:
+    - DIAMOND_HELMET HEAD
+    - CHAINMAIL_CHESTPLATE CHEST
+    - CHAINMAIL_LEGGINGS LEGS
+    - DIAMOND_BOOTS FEET
+    - DIAMOND_PICKAXE HAND
+  AIGoalSelectors:
+    - clear
+    - float
+    - meleeattack
+    - randomstroll
+    - randomlookaround
+  AITargetSelectors:
+    - clear
+    - players
+  Skills:
+    - skill{s=HYDEV_MITRILO_LLEGADA} @self ~onSpawn
+    - skill{s=HYDEV_MITRILO_EMBESTIDA} @self ~onTimer:140 0.65
+    - skill{s=HYDEV_MITRILO_GOLPE_VETA} @target ~onAttack 0.40

@@ -18,7 +18,7 @@ estos permisos:
 | 10 | — | Recompensa: 1 Cénit (`CONSUMABLE:MEJORA_ARMA1`) |
 | 12 | `hydev.mineria.duendes` | Duendes, Taladro Reforzado |
 | 15 | `hydev.mineria.resonancia` | Prospectores, Pico Perdido, tercer contrato y Taladro Calibrado |
-| 18 | `hydev.mineria.mitrilo` | Mitrilo y picos |
+| 18 | `hydev.mineria.mitrilo` | Mitrilo, picos y Prospector de Mitrilo |
 | 22 | `hydev.mineria.arcana` | Pico de Amatista |
 | 25 | `hydev.mineria.ingenieria` | Linterna y Barrena |
 
@@ -41,6 +41,15 @@ También puede ralentizar levemente en su ataque; no roba inventarios.
 El Prospector persigue, utiliza una guardia corta y anuncia con partículas
 un pisotón de radio corto con 25 ticks de anticipación. Alejarse esquiva el
 ataque. Su botín lo entrega exclusivamente SpectreCore.
+
+El Prospector de Mitrilo (nivel 18 y contrato Experimentado o superior)
+aparece al romper lapislázuli o redstone naturales, con 3 % base y recarga
+personal de 120 s. Es un minero acorazado que anuncia una embestida durante
+un segundo. Entrega 2–4 Mitrilos garantizados y puede entregar un Cénit (12 %
+base). La Suerte aumenta la frecuencia y la posibilidad de Cénit. Utiliza
+los IDs existentes MATERIAL:MITRILO y CONSUMABLE:MEJORA_ARMA1; deben estar
+registrados. No se necesitan nuevas plantillas MMOItems. El botín se entrega
+al dueño del encuentro, con sobrantes protegidos en el suelo.
 
 SpectreCore coloca estas criaturas en espacio respirable, les asigna objetivo,
 limita los enemigos vivos y conserva los cooldowns. En dificultad Pacífica

@@ -533,9 +533,7 @@ public final class MiningModule implements Listener {
         player.sendMessage(Settings.message("tesoros", "MiningModule.mensaje-016", "§f↹ §e¡Obtuviste un mineral raro!"));
     }
     boolean mithrilContract(Player player) {
-        int rank=player.hasPermission("trabajo.minero.profesional")?3:
-                player.hasPermission("trabajo.minero.experimentado")?2:0;
-        return rank>=config.getInt("mitrilo.rango-minimo",2);
+        return progression.mithrilContract(player);
     }
     private double paladioChance(Player player,int tier) {
         if(!progression.meets(player,"paladio"))return 0;

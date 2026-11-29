@@ -1923,193 +1923,193 @@
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-017",
     "predeterminado": "{prefix}<reset><red>La recompensa no está disponible. Avisa a administración.",
-    "origen": "MiningModule.java:610"
+    "origen": "MiningModule.java:608"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-018",
     "predeterminado": "No se pudo generar el hallazgo minero ({type}:{id}).",
-    "origen": "MiningModule.java:611"
+    "origen": "MiningModule.java:609"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-019",
     "predeterminado": "<reset><red>No tienes permiso.",
-    "origen": "MiningModule.java:620"
+    "origen": "MiningModule.java:618"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-020",
     "predeterminado": "Usa la demostración dentro del juego.",
-    "origen": "MiningModule.java:621"
+    "origen": "MiningModule.java:619"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-021",
     "predeterminado": "/spectrecore tesoros mineria <1|2|3> o /spectrecore tesoros gema <basica|intermedia|superior>",
-    "origen": "MiningModule.java:622"
+    "origen": "MiningModule.java:620"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-022",
     "predeterminado": "Tesoros mineros desactivados.",
-    "origen": "MiningModule.java:626"
+    "origen": "MiningModule.java:624"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-023",
     "predeterminado": "<reset><red>Nivel válido: 1, 2 o 3.",
-    "origen": "MiningModule.java:629"
+    "origen": "MiningModule.java:627"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-024",
     "predeterminado": "Resonancia desactivada.",
-    "origen": "MiningModule.java:632"
+    "origen": "MiningModule.java:630"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-025",
     "predeterminado": "<reset><red>Calidad válida: basica, intermedia o superior.",
-    "origen": "MiningModule.java:634"
+    "origen": "MiningModule.java:632"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-026",
     "predeterminado": "<reset><red>Usa tesoro o gema.",
-    "origen": "MiningModule.java:637"
+    "origen": "MiningModule.java:635"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-027",
     "predeterminado": "<reset><gray>Vista previa visual: no entrega objetos ni cambia la resonancia.",
-    "origen": "MiningModule.java:638"
+    "origen": "MiningModule.java:636"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-028",
     "predeterminado": "Usa este comando dentro del juego.",
-    "origen": "MiningModule.java:647"
+    "origen": "MiningModule.java:645"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-029",
     "predeterminado": "<reset><red>No tienes permiso.",
-    "origen": "MiningModule.java:648"
+    "origen": "MiningModule.java:646"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-030",
     "predeterminado": "Resonancia desactivada.",
-    "origen": "MiningModule.java:659"
+    "origen": "MiningModule.java:657"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-031",
     "predeterminado": "{prefix}<reset><white>Pico Perdido: <reset><light_purple>{state-charge}<reset><gray>/<reset><light_purple>{maximum}",
-    "origen": "MiningModule.java:660"
+    "origen": "MiningModule.java:658"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-032",
     "predeterminado": "<reset><gray>Lista para extraer: {valor1} s.",
-    "origen": "MiningModule.java:661"
+    "origen": "MiningModule.java:659"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-033",
     "predeterminado": "<reset><red>Debes sostener un objeto con nombre personalizado.",
-    "origen": "MiningModule.java:666"
+    "origen": "MiningModule.java:664"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-034",
     "predeterminado": "Nombre original: ",
-    "origen": "MiningModule.java:667"
+    "origen": "MiningModule.java:665"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-016",
     "predeterminado": "GRAY",
-    "origen": "MiningModule.java:667"
+    "origen": "MiningModule.java:665"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-035",
     "predeterminado": "Nombre sin colores: [{plain}]",
-    "origen": "MiningModule.java:668"
+    "origen": "MiningModule.java:666"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-017",
     "predeterminado": "WHITE",
-    "origen": "MiningModule.java:668"
+    "origen": "MiningModule.java:666"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-036",
     "predeterminado": "[COPIAR NOMBRE]",
-    "origen": "MiningModule.java:669"
+    "origen": "MiningModule.java:667"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-018",
     "predeterminado": "GREEN",
-    "origen": "MiningModule.java:669"
+    "origen": "MiningModule.java:667"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-037",
     "predeterminado": "Nombre del item: [{valor1}]",
-    "origen": "MiningModule.java:670"
+    "origen": "MiningModule.java:668"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-038",
     "predeterminado": "<reset><light_purple>HYDEV · DIAGNÓSTICO MINERO",
-    "origen": "MiningModule.java:672"
+    "origen": "MiningModule.java:670"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-039",
     "predeterminado": "<reset><gray>Herramienta: <reset><white>{held-gettype} <reset><gray>| Nombre: <reset><white>{plain}",
-    "origen": "MiningModule.java:673"
+    "origen": "MiningModule.java:671"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-040",
     "predeterminado": "<gray>Herramienta inspeccionada.",
-    "origen": "MiningModule.java:674"
+    "origen": "MiningModule.java:672"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-041",
     "predeterminado": "<gray>Condiciones de extracción verificadas.",
-    "origen": "MiningModule.java:675"
+    "origen": "MiningModule.java:673"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-042",
     "predeterminado": "<reset><gray>Herramienta válida: <reset><white>{tool-held} <reset><gray>| Carga: <reset><white>{state-charge}/{maximum}",
-    "origen": "MiningModule.java:676"
+    "origen": "MiningModule.java:674"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-043",
     "predeterminado": "<reset><gray>Probabilidades T1/T2/T3: <reset><white>{valor1}/{valor2}/{valor3}",
-    "origen": "MiningModule.java:677"
+    "origen": "MiningModule.java:675"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-044",
     "predeterminado": "UUID inválido en mining-data.yml: {key}",
-    "origen": "MiningModule.java:692"
+    "origen": "MiningModule.java:690"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-045",
     "predeterminado": "No se pudo guardar la minería: {error-getmessage}",
-    "origen": "MiningModule.java:729"
+    "origen": "MiningModule.java:727"
   },
   {
     "archivo": "equipamiento/ajustes.yml",
@@ -8517,7 +8517,7 @@
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.datos-no-disponibles",
     "predeterminado": "<red>La resonancia no está disponible. Avisa a administración.",
-    "origen": "MiningModule.java:654"
+    "origen": "MiningModule.java:652"
   },
   {
     "archivo": "resonancia/mensajes.yml",
@@ -8583,7 +8583,7 @@
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-019",
     "predeterminado": "<reset><red>No tienes permiso.",
-    "origen": "MiningModule.java:644"
+    "origen": "MiningModule.java:642"
   },
   {
     "archivo": "resonancia/mensajes.yml",
@@ -8793,25 +8793,25 @@
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningEncounters.sonido-encuentro",
     "predeterminado": "BLOCK_AMETHYST_BLOCK_CHIME",
-    "origen": "MiningEncounters.java:173"
+    "origen": "MiningEncounters.java:188"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningEncounters.tono-duende",
     "predeterminado": 1.7,
-    "origen": "MiningEncounters.java:176"
+    "origen": "MiningEncounters.java:191"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningEncounters.tono-prospector",
     "predeterminado": 0.7,
-    "origen": "MiningEncounters.java:177"
+    "origen": "MiningEncounters.java:193"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningEncounters.volumen",
     "predeterminado": 0.7,
-    "origen": "MiningEncounters.java:174"
+    "origen": "MiningEncounters.java:189"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -8823,25 +8823,25 @@
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningEncounters.duende",
     "predeterminado": "<gold>✦ ¡Un Duende del Oro salió de las rocas!",
-    "origen": "MiningEncounters.java:168"
+    "origen": "MiningEncounters.java:180"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningEncounters.prospector",
     "predeterminado": "<light_purple>✦ ¡Has despertado a un Prospector Antiguo!",
-    "origen": "MiningEncounters.java:170"
+    "origen": "MiningEncounters.java:184"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningEncounters.recompensa",
     "predeterminado": "<green>✦ Hallazgo minero: <white>{cantidad} {nombre}",
-    "origen": "MiningEncounters.java:242"
+    "origen": "MiningEncounters.java:278"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningModule.mitrilo",
     "predeterminado": "<aqua>✦ Encontraste <white>{cantidad} <aqua>Mitrilo.",
-    "origen": "MiningModule.java:602"
+    "origen": "MiningModule.java:600"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -9603,19 +9603,19 @@
     "archivo": "trabajos/mensajes.yml",
     "clave": "MiningProgression.desbloqueo-pendiente",
     "predeterminado": "<yellow>Desbloqueo pendiente · Consulta al Minero",
-    "origen": "MiningProgression.java:55"
+    "origen": "MiningProgression.java:61"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "MiningProgression.nivel-requerido",
     "predeterminado": "<yellow>Requiere Minería nivel {nivel}",
-    "origen": "MiningProgression.java:53"
+    "origen": "MiningProgression.java:59"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "MiningProgression.progreso-no-disponible",
     "predeterminado": "<yellow>Progreso minero no disponible",
-    "origen": "MiningProgression.java:50"
+    "origen": "MiningProgression.java:56"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -9825,13 +9825,13 @@
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.requiere-pico",
     "predeterminado": "Sostén el pico correspondiente",
-    "origen": "MiningModule.java:577"
+    "origen": "MiningModule.java:575"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.requiere-pico",
     "predeterminado": "Sostén el pico correspondiente",
-    "origen": "MiningModule.java:580"
+    "origen": "MiningModule.java:578"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -9843,6 +9843,54 @@
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.sin-acceso",
     "predeterminado": "Sin desbloquear",
-    "origen": "MiningModule.java:569"
+    "origen": "MiningModule.java:567"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningEncounters.particle-cenit",
+    "predeterminado": "END_ROD",
+    "origen": "MiningEncounters.java:271"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningEncounters.particulas-cenit",
+    "predeterminado": 20,
+    "origen": "MiningEncounters.java:274"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningEncounters.sound-cenit",
+    "predeterminado": "ENTITY_PLAYER_LEVELUP",
+    "origen": "MiningEncounters.java:268"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningEncounters.tono-cenit",
+    "predeterminado": 1.3,
+    "origen": "MiningEncounters.java:270"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningEncounters.tono-prospector-mitrilo",
+    "predeterminado": 1.1,
+    "origen": "MiningEncounters.java:192"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningEncounters.volumen-cenit",
+    "predeterminado": 0.7,
+    "origen": "MiningEncounters.java:269"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningEncounters.cenit",
+    "predeterminado": "<gold>✦ Botín excepcional: <white>{cantidad} {nombre}",
+    "origen": "MiningEncounters.java:264"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningEncounters.prospector-mitrilo",
+    "predeterminado": "<aqua>✦ ¡Un Prospector de Mitrilo emerge de las rocas!",
+    "origen": "MiningEncounters.java:182"
   }
 ]

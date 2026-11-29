@@ -78,3 +78,36 @@ HYDEV_PROSPECTOR_GUARDIA:
     - potion{type=RESISTANCE;duration=45;level=1} @self
     - particles{p=enchant;a=12;hs=0.55;vs=0.85;s=0.02;y=1.0} @self
     - sound{s=block.anvil.place;v=0.6;p=1.6} @self
+
+# El Prospector de Mitrilo es un combatiente móvil, no otro golem.
+HYDEV_MITRILO_LLEGADA:
+  Skills:
+    - sound{s=block.deepslate.break;v=0.8;p=0.8} @self
+    - particlering{p=block;material=DEEPSLATE;a=1;points=16;radius=0.85;y=0.15} @self
+    - delay 5
+    - particles{p=electric_spark;a=18;hs=0.4;vs=0.55;s=0.05;y=1.1} @self
+    - sound{s=block.amethyst_block.chime;v=0.8;p=1.2} @self
+
+# Acumula energía durante un segundo antes de saltar hacia su objetivo.
+# El salto y velocidad son la amenaza; no hay daño inevitable de área.
+HYDEV_MITRILO_EMBESTIDA:
+  Cooldown: 12
+  Conditions:
+    - targetwithin{d=9} true
+  Skills:
+    - potion{type=SLOWNESS;duration=20;level=2} @self
+    - sound{s=block.amethyst_block.chime;v=0.9;p=0.6} @self
+    - particlering{p=electric_spark;a=1;points=20;radius=1.2;y=0.25} @self
+    - delay 20
+    - leap{velocity=6} @target
+    - potion{type=SPEED;duration=35;level=1} @self
+    - particles{p=electric_spark;a=12;hs=0.3;vs=0.4;s=0.05;y=0.9} @self
+    - sound{s=entity.player.attack.sweep;v=0.8;p=0.9} @self
+
+# Un golpe cargado dificulta escapar por un instante, con recarga propia.
+HYDEV_MITRILO_GOLPE_VETA:
+  Cooldown: 9
+  Skills:
+    - potion{type=SLOWNESS;duration=30;level=1} @target
+    - particles{p=electric_spark;a=8;hs=0.25;vs=0.3;s=0.04;y=1} @target
+    - sound{s=block.amethyst_block.hit;v=0.7;p=1.2} @target

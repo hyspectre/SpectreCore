@@ -31,6 +31,12 @@ MiningEncounters:
   volumen: 0.7
   tono-duende: 1.7
   tono-prospector: 0.7
+  tono-prospector-mitrilo: 1.1
+  sound-cenit: ENTITY_PLAYER_LEVELUP
+  volumen-cenit: 0.7
+  tono-cenit: 1.3
+  particle-cenit: END_ROD
+  particulas-cenit: 20
 
 MiningMastery:
   sound-mejora: ENTITY_PLAYER_LEVELUP

@@ -22,7 +22,7 @@ assert all(p[0]["menu_message"].strip() and p[0]["chat_message"].strip()
 assert 30 not in perms["levels"] and "tesoromineria1" not in str(perms)
 mobs=yaml.safe_load((root/"integracion-mythicmobs/HYDEV_MINERIA.yml").read_text("utf-8"))
 skills=yaml.safe_load((root/"integracion-mythicmobs/HYDEV_MINERIA_SKILLS.yml").read_text("utf-8"))
-assert len(mobs)==2 and len(skills)==7
+assert len(mobs)==3 and len(skills)==10
 for mob in mobs.values():
     assert mob["Options"]["NoAI"] is False
     assert "meleeattack" in mob["AIGoalSelectors"]

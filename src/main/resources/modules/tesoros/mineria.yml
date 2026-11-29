@@ -122,6 +122,14 @@ encuentros:
       chatarra: {tipo: MATERIAL, id: CHATARRA_ANTIGUA, nombre: "Chatarra Antigua", probabilidad: 70.0, minimo: 1, maximo: 2}
       paladio: {tipo: MATERIAL, id: PALADIO, nombre: "Paladio", probabilidad: 55.0, minimo: 2, maximo: 4}
       fragmento: {tipo: MATERIAL, id: FRAGMENTO_PICO_PERDIDO, nombre: "Fragmento del Pico Perdido", probabilidad: 65.0, minimo: 1, maximo: 1}
+  prospector-mitrilo:
+    mob: HYDEV_PROSPECTOR_MITRILO
+    menas: [LAPIS_ORE, DEEPSLATE_LAPIS_ORE, REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE]
+    probabilidad: 3.0
+    recarga-segundos: 120
+    botin:
+      mitrilo: {tipo: MATERIAL, id: MITRILO, nombre: "Mitrilo", probabilidad: 100.0, minimo: 2, maximo: 4}
+      cenit: {tipo: CONSUMABLE, id: MEJORA_ARMA1, nombre: "Cénit", probabilidad: 12.0, minimo: 1, maximo: 1}
 
 probabilidades:
   mineria: {tier1: 1.25, tier2: 2.0, tier3: 3.0}

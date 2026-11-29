@@ -39,6 +39,12 @@ public final class MiningProgression {
         return current>=0 && minimum>=1 && current>=minimum
                 && player.hasPermission(permission(stage));
     }
+    /** Shared contract gate for every source of Mitrilo. */
+    boolean mithrilContract(Player player) {
+        int rank=player.hasPermission("trabajo.minero.profesional")?3:
+                player.hasPermission("trabajo.minero.experimentado")?2:0;
+        return rank>=ModuleConfiguration.module(plugin,"tesoros/mineria.yml").getInt("mitrilo.rango-minimo",2);
+    }
     /** Read-only presentation, never a second access check or permission grant. */
     public boolean missingLevel(Player player, String stage) {
         int current = level(player), minimum = required(stage);

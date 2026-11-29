@@ -61,9 +61,11 @@ AuraSkills es la fuente de experiencia, nivel, Luck y menú de progresión. Por 
 | 10 | Recompensa: 1 Cénit |
 | 12 | Duendes del Oro, Chatarra Mecánica y Taladro Reforzado |
 | 15 | Resonancia mineral, Prospectores, Pico Perdido, Taladro Calibrado y contrato Profesional |
-| 18 | Mitrilo y picos de Mitrilo |
+| 18 | Mitrilo, picos de Mitrilo y Prospector de Mitrilo |
 | 22 | Resonancia arcana, Pico de Amatista y geodas |
 | 25 | Ingeniería y prospección: Linterna y Barrena de Mitrilo |
+
+**Prospector de Mitrilo:** con Minería 18 y contrato Experimentado o superior, minar lapislázuli o redstone naturales (incluida pizarra profunda) puede despertar al nuevo enemigo. Probabilidad base 3 %, recarga personal 120 s; entrega a quien lo despertó 2–4 Mitrilos y tiene un 12 % base de entregar 1 Cénit. Luck mejora la aparición y el Cénit; la reliquia de prospectores mejora la aparición. El Cénit garantizado del nivel 10 se conserva.
 
 **Geodas resonantes:** desde nivel 22, las menas naturales de diamante, esmeralda y redstone acumulan progreso persistente. Al 100 %, aparece un modelo privado de Display Entities en aire visible cercano al jugador, que no altera bloques. Si no hay lugar seguro o capacidad, conserva el medidor y reintenta al minar o al agacharse y usar la llave en aire libre. La Llave Resonante permite seleccionar y abrir el núcleo (clic inicial o agachado para cambiar; clic de pie para confirmar). Por defecto 200 menas, 100 con Maestría V, antes de la Lupa de Espato.
 

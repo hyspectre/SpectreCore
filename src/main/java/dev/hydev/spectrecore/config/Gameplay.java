@@ -123,24 +123,34 @@ public final class Gameplay {
         Set<String> permittedGoblin=Set.of("GOLD_ORE","DEEPSLATE_GOLD_ORE");
         Set<String> permittedProspector=Set.of("DIAMOND_ORE","DEEPSLATE_DIAMOND_ORE",
                 "EMERALD_ORE","DEEPSLATE_EMERALD_ORE","OBSIDIAN");
-        for(String kind : List.of("duende","prospector")) {
+        Set<String> permittedMithril=Set.of("LAPIS_ORE","DEEPSLATE_LAPIS_ORE",
+                "REDSTONE_ORE","DEEPSLATE_REDSTONE_ORE");
+        for(String kind : List.of("duende","prospector","prospector-mitrilo")) {
             String rootEncounter="encuentros."+kind+".";
             String mob=ores.getString(rootEncounter+"mob","");
             if(!mob.matches("[A-Za-z0-9_]{2,64}"))
                 throw new java.io.IOException("tesoros/mineria.yml: mob minero inválido: "+kind);
             var triggers=ores.getStringList(rootEncounter+"menas");
-            Set<String> allowed=kind.equals("duende")?permittedGoblin:permittedProspector;
+            Set<String> allowed=switch(kind) {
+                case "duende" -> permittedGoblin;
+                case "prospector-mitrilo" -> permittedMithril;
+                default -> permittedProspector;
+            };
             if(triggers.isEmpty() || triggers.size()>allowed.size()
                     || new HashSet<>(triggers).size()!=triggers.size() || !allowed.containsAll(triggers))
                 throw new java.io.IOException("tesoros/mineria.yml: menas de encuentro inválidas: "+kind);
             bounded(ores,rootEncounter+"probabilidad",0,100,false);
             bounded(ores,rootEncounter+"recarga-segundos",0,3600,true);
-            List<String> drops=kind.equals("duende")?List.of("chatarra"):
-                    List.of("chatarra","paladio","fragmento");
+            List<String> drops=switch(kind) {
+                case "duende" -> List.of("chatarra");
+                case "prospector-mitrilo" -> List.of("mitrilo","cenit");
+                default -> List.of("chatarra","paladio","fragmento");
+            };
             for(String drop:drops) {
                 String rootDrop=rootEncounter+"botin."+drop+".";
                 String id=ores.getString(rootDrop+"id","");
-                if(!"MATERIAL".equals(ores.getString(rootDrop+"tipo"))
+                String expectedType=drop.equals("cenit")?"CONSUMABLE":"MATERIAL";
+                if(!expectedType.equals(ores.getString(rootDrop+"tipo"))
                         || !id.matches("[A-Z][A-Z0-9_]{2,63}")
                         || !ores.isString(rootDrop+"nombre"))
                     throw new java.io.IOException("tesoros/mineria.yml: botín inválido "+rootDrop);
@@ -151,6 +161,10 @@ public final class Gameplay {
                     throw new java.io.IOException("tesoros/mineria.yml: cantidad invertida en "+rootDrop);
                 if(drop.equals("paladio") && !"PALADIO".equals(id))
                     throw new java.io.IOException("tesoros/mineria.yml: el Paladio debe conservar su ID");
+                if(drop.equals("mitrilo") && !"MITRILO".equals(id))
+                    throw new java.io.IOException("tesoros/mineria.yml: el Mitrilo debe conservar su ID");
+                if(drop.equals("cenit") && !"MEJORA_ARMA1".equals(id))
+                    throw new java.io.IOException("tesoros/mineria.yml: el Cénit debe conservar su ID");
             }
         }
         validateMastery(ores);
