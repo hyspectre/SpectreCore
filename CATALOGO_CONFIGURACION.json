@@ -759,7 +759,7 @@
     "archivo": "nucleo/ajustes.yml",
     "clave": "EconomyBridge.comando-deposito",
     "predeterminado": "eco give {jugador} {cantidad}",
-    "origen": "EconomyBridge.java:63"
+    "origen": "EconomyBridge.java:83"
   },
   {
     "archivo": "slayer/mensajes.yml",
@@ -9789,37 +9789,37 @@
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningMastery.sound-mejora",
     "predeterminado": "ENTITY_PLAYER_LEVELUP",
-    "origen": "MiningMastery.java:173"
+    "origen": "MiningMastery.java:240"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.materiales",
-    "predeterminado": "<yellow>No tienes suficientes materiales.",
-    "origen": "MiningMastery.java:153"
+    "predeterminado": "<yellow>Te faltan {cantidad} {material}.",
+    "origen": "MiningMastery.java:222"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.mejorada",
     "predeterminado": "<green>✦ Maestría mejorada al rango {rango}.",
-    "origen": "MiningMastery.java:172"
+    "origen": "MiningMastery.java:241"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.no-disponible",
     "predeterminado": "<red>La mejora no está disponible. Inténtalo más tarde.",
-    "origen": "MiningMastery.java:141"
+    "origen": "MiningMastery.java:208"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.no-disponible",
     "predeterminado": "<red>La mejora no está disponible. Inténtalo más tarde.",
-    "origen": "MiningMastery.java:157"
+    "origen": "MiningMastery.java:226"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.pago",
     "predeterminado": "<yellow>No se pudo confirmar el pago.",
-    "origen": "MiningMastery.java:161"
+    "origen": "MiningMastery.java:229"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -9837,7 +9837,7 @@
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningMastery.revision",
     "predeterminado": "<red>Tu mejora necesita revisión. Avisa a administración.",
-    "origen": "MiningMastery.java:170"
+    "origen": "MiningMastery.java:238"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -9892,5 +9892,41 @@
     "clave": "MiningEncounters.prospector-mitrilo",
     "predeterminado": "<aqua>✦ ¡Un Prospector de Mitrilo emerge de las rocas!",
     "origen": "MiningEncounters.java:182"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.actualizada",
+    "predeterminado": "<yellow>La oferta cambió. Revisa el costo y vuelve a hacer clic.",
+    "origen": "MiningMastery.java:192"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.datos",
+    "predeterminado": "<red>Tu progreso no está disponible. Avisa a administración.",
+    "origen": "MiningMastery.java:194"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.espectador",
+    "predeterminado": "<yellow>No puedes comprar en modo espectador.",
+    "origen": "MiningMastery.java:190"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.maximo",
+    "predeterminado": "<green>Esta maestría ya alcanzó el rango máximo.",
+    "origen": "MiningMastery.java:196"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.monedas",
+    "predeterminado": "<yellow>Te faltan {cantidad} monedas.",
+    "origen": "MiningMastery.java:210"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.pendiente",
+    "predeterminado": "<yellow>Hay una operación pendiente o no disponible. Avisa a administración.",
+    "origen": "MiningMastery.java:206"
   }
 ]

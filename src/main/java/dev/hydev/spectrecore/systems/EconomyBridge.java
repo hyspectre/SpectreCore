@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import dev.hydev.spectrecore.config.Settings;
+import java.util.OptionalDouble;
 
 public final class EconomyBridge {
     public enum Result { CONFIRMED, COMMAND_SENT, FAILED }
@@ -19,6 +20,25 @@ public final class EconomyBridge {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
             return false;
         }
+    }
+
+    /** Read-only balance for purchase previews; an unavailable provider is not a zero balance. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public OptionalDouble balance(Player player) {
+        if (player == null) return OptionalDouble.empty();
+        var vault = Bukkit.getPluginManager().getPlugin("Vault");
+        if (vault == null || !vault.isEnabled()) return OptionalDouble.empty();
+        try {
+            Class<?> api = Class.forName("net.milkbowl.vault.economy.Economy", true, vault.getClass().getClassLoader());
+            var registration = Bukkit.getServicesManager().getRegistration((Class) api);
+            if (registration == null) return OptionalDouble.empty();
+            Object raw = api.getMethod("getBalance", OfflinePlayer.class).invoke(registration.getProvider(), player);
+            if (raw instanceof Number number && Double.isFinite(number.doubleValue()))
+                return OptionalDouble.of(number.doubleValue());
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+            return OptionalDouble.empty();
+        }
+        return OptionalDouble.empty();
     }
 
     /**

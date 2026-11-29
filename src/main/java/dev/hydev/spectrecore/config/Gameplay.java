@@ -346,7 +346,7 @@ public final class Gameplay {
                     ||cfg.getList(path+"descripcion").stream().anyMatch(v->!(v instanceof String)))
                 throw new java.io.IOException("Maestría: descripción inválida "+branch);
         }
-        for(String field:List.of("titulo","rango","bono","efectiva","costo","monedas","material","comprar","bloqueada","contrato","maximo","datos","cerrar"))
+        for(String field:List.of("titulo","rango","bono","efectiva","costo","monedas","material","comprar","bloqueada","contrato","maximo","datos","cerrar","faltan-monedas","faltan-materiales","espectador","no-disponible"))
             if(!cfg.isString("maestria.menu."+field)||cfg.getString("maestria.menu."+field).isBlank())
                 throw new java.io.IOException("Maestría: texto inválido "+field);
     }

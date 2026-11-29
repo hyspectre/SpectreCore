@@ -20,7 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.*;
 
 /** Five independent persistent proficiencies. AuraSkills remains the level authority. */
-final class MiningMastery implements Listener {
+public final class MiningMastery implements Listener {
     enum Branch {
         PALADIO("paladio", "paladio"), PERDIDO("pico-perdido", "resonancia"),
         GEMAS("gemas-mitrilo", "mitrilo"), MITRILO("mitrilo", "mitrilo"), GEODAS("geodas", "arcana");
@@ -32,6 +32,7 @@ final class MiningMastery implements Listener {
         final Map<Integer, Branch> slots = new HashMap<>();
         final Map<Branch, Quote> quotes = new EnumMap<>(Branch.class);
         Inventory inventory;
+        boolean processing;
         @Override public Inventory getInventory() { return inventory; }
     }
     private final JavaPlugin plugin;
@@ -70,10 +71,30 @@ final class MiningMastery implements Listener {
         for(int i=0;i<values.length;i+=2) map.put((String)values[i],values[i+1]);
         return map;
     }
-    private boolean meets(Player p, Branch b) { return progression.meets(p,b.milestone)
-            && (b != Branch.MITRILO || mining.mithrilContract(p)); }
-    void open(Player player) {
+    private boolean contractMet(Player p, Branch b) {
+        return b != Branch.MITRILO || mining.mithrilContract(p);
+    }
+    private boolean matches(ItemStack item, Quote q) {
+        return item != null && !item.getType().isAir() && item.getAmount()>0
+                && "MATERIAL".equalsIgnoreCase(mmo.type(item)) && q.material().equalsIgnoreCase(mmo.id(item));
+    }
+    private int owned(ItemStack[] inventory, Quote q) {
+        int sum=0;
+        for(ItemStack item:inventory) if(matches(item,q)) sum+=item.getAmount();
+        return sum;
+    }
+    private ClaimJournal journal(Player player) {
+        if(!(plugin instanceof SpectreCorePlugin core) || core.jobsModule()==null
+                || core.jobsModule().isPending(player))return null;
+        ClaimJournal journal=core.jobsModule().purchaseJournal();
+        return journal==null || journal.blocked("job:"+player.getUniqueId())?null:journal;
+    }
+    void open(Player player) { open(player,null,null); }
+    private void open(Player player, Branch selected, Component feedback) {
         Holder holder = new Holder();
+        var balance=economy.balance(player);
+        boolean purchasesReady=journal(player)!=null && balance.isPresent();
+        ItemStack[] inventory=player.getInventory().getStorageContents();
         holder.inventory=Bukkit.createInventory(holder,27,TextService.component(config().getString("maestria.menu.titulo")));
         for(Branch branch:Branch.values()) {
             Quote quote=quote(player,branch);
@@ -93,15 +114,33 @@ final class MiningMastery implements Listener {
             lore.add(line("efectiva","valor",mining.masteryPreview(player,branch)));
             lore.add(Component.empty());
             if(quote.rank()<0) lore.add(line("datos"));
-            else if(!meets(player,branch)) {
-                lore.add(line("bloqueada","nivel",progression.required(branch.milestone)));
-                if(branch==Branch.MITRILO && !mining.mithrilContract(player)) lore.add(line("contrato"));
+            else if(!progression.meets(player,branch.milestone) || !contractMet(player,branch)) {
+                if(!progression.meets(player,branch.milestone)) {
+                    if(progression.missingLevel(player,branch.milestone))
+                        lore.add(line("bloqueada","nivel",progression.required(branch.milestone)));
+                    else lore.add(TextService.component(progression.lockDetail(player,branch.milestone))
+                            .decoration(TextDecoration.ITALIC,false));
+                }
+                if(!contractMet(player,branch)) lore.add(line("contrato"));
             } else if(quote.rank()==5) lore.add(line("maximo"));
             else {
+                int count=owned(inventory,quote);
                 lore.add(line("costo"));
                 lore.add(line("monedas","cantidad",quote.coins()));
                 if(quote.amount()>0) lore.add(line("material","cantidad",quote.amount(),"material",config().getString(path(branch)+"material-nombre")));
-                lore.add(line("comprar"));
+                if(player.getGameMode()==GameMode.SPECTATOR) lore.add(line("espectador"));
+                else if(!purchasesReady) lore.add(line("no-disponible"));
+                else {
+                    if(balance.getAsDouble()<quote.coins())
+                        lore.add(line("faltan-monedas","cantidad",(long)Math.ceil(quote.coins()-balance.getAsDouble())));
+                    if(count<quote.amount())
+                        lore.add(line("faltan-materiales","cantidad",quote.amount()-count));
+                    if(balance.getAsDouble()>=quote.coins() && count>=quote.amount()) lore.add(line("comprar"));
+                }
+            }
+            if(branch==selected && feedback!=null) {
+                lore.add(Component.empty());
+                lore.add(feedback.decoration(TextDecoration.ITALIC,false));
             }
             meta.lore(lore); stack.setItemMeta(meta); holder.inventory.setItem(slot,stack);
         }
@@ -113,15 +152,27 @@ final class MiningMastery implements Listener {
     @EventHandler public void click(InventoryClickEvent event) {
         if(!(event.getView().getTopInventory().getHolder() instanceof Holder holder))return;
         event.setCancelled(true);
-        if(!(event.getWhoClicked() instanceof Player player)||event.getClick()!=ClickType.LEFT) return;
+        if(!(event.getWhoClicked() instanceof Player player))return;
         int slot=event.getRawSlot();
-        if(slot!=22&&!holder.slots.containsKey(slot))return;
+        if(slot<0 || slot>=holder.inventory.getSize() || (slot!=22&&!holder.slots.containsKey(slot)))return;
+        // Both ordinary mouse buttons work in custom inventories. Do not interpret
+        // hotbar swaps, drops or double clicks as purchases.
+        if(event.getClick()!=ClickType.LEFT && event.getClick()!=ClickType.RIGHT
+                && event.getClick()!=ClickType.SHIFT_LEFT && event.getClick()!=ClickType.SHIFT_RIGHT)return;
+        if(holder.processing)return;
+        holder.processing=true;
         Bukkit.getScheduler().runTask(plugin,()->{
-            if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
-            if(slot==22){player.closeInventory();return;}
-            Branch b=holder.slots.get(slot);
-            purchase(player,b,holder.quotes.get(b));
-            open(player);
+            try {
+                if(!plugin.isEnabled()||!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
+                if(slot==22){player.closeInventory();return;}
+                Branch b=holder.slots.get(slot);
+                Component result=purchase(player,b,holder.quotes.get(b));
+                player.sendMessage(result);
+                // Replace the quote after every attempt, displaying the answer on
+                // the clicked item even if the chat is hidden by the inventory.
+                if(player.isOnline() && player.getOpenInventory().getTopInventory().getHolder()==holder)
+                    open(player,b,result);
+            } finally { holder.processing=false; }
         });
     }
     @EventHandler public void drag(InventoryDragEvent event) {
@@ -131,34 +182,51 @@ final class MiningMastery implements Listener {
         for(Player p:Bukkit.getOnlinePlayers())
             if(p.getOpenInventory().getTopInventory().getHolder() instanceof Holder)p.closeInventory();
     }
-    private void purchase(Player p,Branch b,Quote shown) {
+    private Component purchase(Player p,Branch b,Quote shown) {
         Quote q=quote(p,b);
-        if(p.getGameMode()!=GameMode.SURVIVAL || !q.equals(shown) || q.rank()<0 || q.rank()>=5 || !meets(p,b))return;
-        var jobs=((SpectreCorePlugin)plugin).jobsModule();
-        ClaimJournal journal=jobs==null?null:jobs.purchaseJournal();
+        // Permanent upgrades are shop transactions, not ore extraction. Staff
+        // can test purchases in creative; the same real prices and gates apply.
+        if(p.getGameMode()==GameMode.SPECTATOR)
+            return Settings.message("tesoros","MiningMastery.espectador","<yellow>No puedes comprar en modo espectador.");
+        if(!q.equals(shown))
+            return Settings.message("tesoros","MiningMastery.actualizada","<yellow>La oferta cambió. Revisa el costo y vuelve a hacer clic.");
+        if(q.rank()<0)
+            return Settings.message("tesoros","MiningMastery.datos","<red>Tu progreso no está disponible. Avisa a administración.");
+        if(q.rank()>=5)
+            return Settings.message("tesoros","MiningMastery.maximo","<green>Esta maestría ya alcanzó el rango máximo.");
+        if(!progression.meets(p,b.milestone))
+            return TextService.component(progression.lockDetail(p,b.milestone));
+        if(!contractMet(p,b))
+            return line("contrato");
+
+        ClaimJournal journal=journal(p);
         String station="job:"+p.getUniqueId();
-        if(journal==null||jobs.isPending(p)||journal.blocked(station)||!economy.available()) {
-            p.sendMessage(Settings.message("tesoros","MiningMastery.no-disponible","<red>La mejora no está disponible. Inténtalo más tarde."));return;
-        }
+        var balance=economy.balance(p);
+        if(journal==null)
+            return Settings.message("tesoros","MiningMastery.pendiente","<yellow>Hay una operación pendiente o no disponible. Avisa a administración.");
+        if(balance.isEmpty())
+            return Settings.message("tesoros","MiningMastery.no-disponible","<red>La mejora no está disponible. Inténtalo más tarde.");
+        if(balance.getAsDouble()<q.coins())
+            return Settings.message("tesoros","MiningMastery.monedas","<yellow>Te faltan {cantidad} monedas.",
+                    "cantidad",(long)Math.ceil(q.coins()-balance.getAsDouble()));
         ItemStack[] next=p.getInventory().getStorageContents();
         int remaining=q.amount();
         for(int i=0;i<next.length&&remaining>0;i++) {
             ItemStack item=next[i];
-            if(item==null||!"MATERIAL".equals(mmo.type(item))||!q.material().equals(mmo.id(item)))continue;
+            if(!matches(item,q))continue;
             int use=Math.min(remaining,item.getAmount()); remaining-=use;
             if(use==item.getAmount())next[i]=null;
             else {next[i]=item.clone();next[i].setAmount(item.getAmount()-use);}
         }
-        if(remaining>0) {
-            p.sendMessage(Settings.message("tesoros","MiningMastery.materiales","<yellow>No tienes suficientes materiales."));return;
-        }
+        if(remaining>0)
+            return Settings.message("tesoros","MiningMastery.materiales","<yellow>Te faltan {cantidad} {material}.",
+                    "cantidad",remaining,"material",config().getString(path(b)+"material-nombre"));
         UUID token=journal.begin(station,p.getUniqueId(),"MINING_MASTERY",b.id+":"+(q.rank()+1)+":"+q.coins()+":"+q.material()+":"+q.amount(),1);
-        if(token==null) {
-            p.sendMessage(Settings.message("tesoros","MiningMastery.no-disponible","<red>La mejora no está disponible. Inténtalo más tarde."));return;
-        }
+        if(token==null)
+            return Settings.message("tesoros","MiningMastery.no-disponible","<red>La mejora no está disponible. Inténtalo más tarde.");
         if(economy.withdraw(p,q.coins())!=EconomyBridge.Result.CONFIRMED) {
             if(!journal.finish(token))plugin.getLogger().severe("Maestría: revisar compra "+token);
-            p.sendMessage(Settings.message("tesoros","MiningMastery.pago","<yellow>No se pudo confirmar el pago."));return;
+            return Settings.message("tesoros","MiningMastery.pago","<yellow>No se pudo confirmar el pago.");
         }
         try {
             p.getInventory().setStorageContents(next);
@@ -167,9 +235,9 @@ final class MiningMastery implements Listener {
             if(!journal.finish(token))throw new IllegalStateException("No se cerró el diario");
         } catch(RuntimeException failure) {
             plugin.getLogger().log(java.util.logging.Level.SEVERE,"Maestría: revisar compra "+token,failure);
-            p.sendMessage(Settings.message("tesoros","MiningMastery.revision","<red>Tu mejora necesita revisión. Avisa a administración."));return;
+            return Settings.message("tesoros","MiningMastery.revision","<red>Tu mejora necesita revisión. Avisa a administración.");
         }
-        p.sendMessage(Settings.message("tesoros","MiningMastery.mejorada","<green>✦ Maestría mejorada al rango {rango}.","rango",q.rank()+1));
         p.playSound(p.getLocation(),Settings.sound("tesoros","MiningMastery.sound-mejora",Sound.ENTITY_PLAYER_LEVELUP),0.65f,1.25f);
+        return Settings.message("tesoros","MiningMastery.mejorada","<green>✦ Maestría mejorada al rango {rango}.","rango",q.rank()+1);
     }
 }

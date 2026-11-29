@@ -73,7 +73,13 @@ MiningEncounters:
 
 MiningMastery:
   no-disponible: "<red>La mejora no está disponible. Inténtalo más tarde."
-  materiales: "<yellow>No tienes suficientes materiales."
+  materiales: "<yellow>Te faltan {cantidad} {material}."
+  espectador: "<yellow>No puedes comprar en modo espectador."
+  actualizada: "<yellow>La oferta cambió. Revisa el costo y vuelve a hacer clic."
+  datos: "<red>Tu progreso no está disponible. Avisa a administración."
+  maximo: "<green>Esta maestría ya alcanzó el rango máximo."
+  pendiente: "<yellow>Hay una operación pendiente o no disponible. Avisa a administración."
+  monedas: "<yellow>Te faltan {cantidad} monedas."
   pago: "<yellow>No se pudo confirmar el pago."
   revision: "<red>Tu mejora necesita revisión. Avisa a administración."
   mejorada: "<green>✦ Maestría mejorada al rango {rango}."

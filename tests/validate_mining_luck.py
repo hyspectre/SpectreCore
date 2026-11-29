@@ -137,6 +137,29 @@ assert "setType(" not in models and "spawnParticle" not in models
 assert "geodeModels.clear()" in mining and "geodeModels.remove(player,key)" in mining
 assert cfg["maestria"]["bonos-por-rango"] == [20,40,60,80,100]
 assert set(cfg["maestria"]["ramas"]) == {"paladio","pico-perdido","gemas-mitrilo","mitrilo","geodas"}
+# Mastery purchases are real shop actions in creative too; the previous silent
+# SURVIVAL-only and LEFT-only gates made accessible icons appear broken.
+mastery=(src/"mining/MiningMastery.java").read_text()
+purchase=mastery.split("private Component purchase(",1)[1]
+click=mastery.split("public void click(InventoryClickEvent event)",1)[1].split("public void drag(",1)[0]
+assert "GameMode.SPECTATOR" in purchase and "GameMode.SURVIVAL" not in purchase
+assert "ClickType.LEFT" in click and "ClickType.RIGHT" in click
+assert "ClickType.SHIFT_LEFT" in click and "ClickType.SHIFT_RIGHT" in click
+assert "holder.processing=true" in click and "holder.processing=false" in click
+assert "event.setCancelled(true)" in click
+assert "player.sendMessage(result)" in click and "open(player,b,result)" in click
+assert "registerEvents(mastery,plugin)" in mining
+assert "progression.lockDetail" in purchase and "contractMet(p,b)" in purchase
+assert "balance.getAsDouble()<q.coins()" in purchase
+assert "if(remaining>0)" in purchase
+assert "return;" not in purchase, "Every purchase rejection must return a visible result"
+assert purchase.index("journal.begin(") < purchase.index("economy.withdraw(") < purchase.index("setStorageContents(next)") < purchase.index("PersistentDataType.INTEGER,q.rank()+1") < purchase.index("p.saveData()")
+assert "lore.add(feedback.decoration" in mastery
+assert {"faltan-monedas","faltan-materiales","espectador","no-disponible"} <= set(cfg["maestria"]["menu"])
+assert 'equalsIgnoreCase(mmo.type(item))' in mastery
+assert "getBalance" in (src/"systems/EconomyBridge.java").read_text()
+print("PASS Maestría: ordinary mouse clicks, creative purchases, visible refusals, confirmed cost and persistent rank")
+
 assert "treasureCooldown.awarded" not in mining and "treasureCooldown.ready" not in mining
 assert "relocated ||" in mining and "MithrilAutomationGuard.active()" in mining
 hud = (src/"mining/GeodeProgress.java").read_text()

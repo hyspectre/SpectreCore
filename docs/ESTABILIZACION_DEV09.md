@@ -97,3 +97,16 @@ SpectreCore entrega botín sin duplicarlo. Instalar JAR y ambos YAML de mobs
 y skills; actualizar los textos de AuraSkills. Comprobar el parser de
 MythicMobs, la embestida, el botín y la presencia de ambos ítems MMOItems
 dentro de Paper. No hay nuevas plantillas ni permisos.
+
+### Respuesta de Maestría Minera (29/11/2026)
+
+Se corrigen dos rechazos silenciosos del menú: solo aceptaba clic izquierdo
+sin Shift y permitía comprar únicamente en supervivencia. Se aceptan ambos
+botones del ratón (con o sin Shift, una compra por solicitud) y se permite
+comprar en creativo con los requisitos, precios y pago real intactos. Muestra
+monedas/materiales faltantes, permiso/nivel, contrato, máximo, espectador y
+operación pendiente. Cada intento devuelve feedback en chat y en el icono;
+al confirmarse, se vuelve a consultar el rango PDC y la probabilidad efectiva.
+No cambia el balance ni los niveles ni pierde rangos previos. Verificaciones
+en Paper pendientes: compra creativa y supervivencia, bloqueo por nivel,
+faltante de dinero y de material, clic doble, persistencia después de relog.
