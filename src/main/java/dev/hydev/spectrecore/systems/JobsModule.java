@@ -156,6 +156,7 @@ public final class JobsModule implements Listener {
         for (int tier = 3; tier >= 1; tier--) if (p.hasPermission("trabajo." + job + "." + ProgressRules.rank(tier))) return tier;
         return 0;
     }
+    public ClaimJournal purchaseJournal() { return purchaseJournal; }
     public boolean isPending(Player p) { return purchasesInProgress.contains(p.getUniqueId()); }
 
     /** Reconciliation requires manual verification of both the Vault balance and LuckPerms rank. */

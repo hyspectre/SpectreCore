@@ -17,7 +17,7 @@ assert "tesoromineria1" not in str(rewards)
 assert set(mobs)=={"HYDEV_DUENDE_MINERO","HYDEV_PROSPECTOR_ANTIGUO"}
 assert {"CHATARRA_MECANICA","CHATARRA_ANTIGUA","FRAGMENTO_PICO_PERDIDO"}==set(materials)
 assert all(m["Options"]["PreventOtherDrops"] for m in mobs.values())
-assert cfg["probabilidades"]["mineria"]=={"tier1":.65,"tier2":.9,"tier3":1.4}
+assert cfg["probabilidades"]["mineria"]=={"tier1":1.25,"tier2":2.0,"tier3":3.0}
 assert cfg["tesoros"]["id"]=="PALADIO" and cfg["mitrilo"]["id"]=="MITRILO"
 assert cfg["encuentros"]["max-activos"]<=16
 assert cfg["encuentros"]["duende"]["mob"] in mobs
@@ -106,15 +106,22 @@ assert 'tier==3?"resonancia":tier==2?"duendes":"paladio"' in drill_src
 assert "progression.meets(player,requiredStage)" in drill_src
 print("PASS AuraSkills Luck: levels 1/3/6/10/12/15/18/22/25, old Pico identity, native encounters and stone drill")
 
-assert cfg["geodas"] == {"avance-por-mena": .5, "duracion-minutos": 10, "medidor-segundos": 12,
-                         "max-marcadores-visibles": 8, "distancia-marcador": 32}
+assert cfg["geodas"]["avance-por-mena"] == .5 and cfg["geodas"]["radio-busqueda"] == 4
+assert 1 <= len(cfg["geodas"]["modelo"]) <= 8
 discover = mining.split("private void discoverGeode",1)[1].split("private boolean geodeRewardAvailable",1)[0]
 assert 'progression.meets(player, "arcana")' in discover
 assert "GeodeProgressRules.step(" in discover and "ThreadLocalRandom" not in discover
 assert '"geode_chance"' in discover
-assert discover.index("geodeProgress.advance") < discover.index("geodeRegions.canBuild")
-assert discover.index("data.set(key, type") < discover.index("geodeProgress.discovered")
-assert "isChunkLoaded" in discover
+assert discover.index("geodeProgress.advance") < discover.index("summonGeode(player,ore")
+assert discover.index("geodeModels.show") < discover.index("geodeProgress.discovered")
+models = (src/"mining/GeodeModels.java").read_text()
+for guard in ("isChunkLoaded", "rayTraceBlocks", "regions.canBuild", "isAir()", "BlockDisplay.class", "Interaction.class", "setPersistent(false)", "setVisibleByDefault(false)", "player.showEntity", "max-modelos-activos"):
+    assert guard in models, guard
+assert "setType(" not in models and "spawnParticle" not in models
+assert "geodeModels.clear()" in mining and "geodeModels.remove(player,key)" in mining
+assert cfg["maestria"]["bonos-por-rango"] == [20,40,60,80,100]
+assert set(cfg["maestria"]["ramas"]) == {"paladio","pico-perdido","gemas-mitrilo","mitrilo","geodas"}
+assert "treasureCooldown.awarded" not in mining and "treasureCooldown.ready" not in mining
 assert "relocated ||" in mining and "MithrilAutomationGuard.active()" in mining
 hud = (src/"mining/GeodeProgress.java").read_text()
 assert "PersistentDataType.LONG" in hud and "player.showBossBar" in hud and "hideBossBar" in hud

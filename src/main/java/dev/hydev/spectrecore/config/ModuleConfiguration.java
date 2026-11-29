@@ -159,6 +159,22 @@ public final class ModuleConfiguration {
                     yaml.set("geodas.probabilidad-porcentaje", null);
                     changed = true;
                 }
+                if(path.equals("tesoros/mineria.yml") && !yaml.contains("maestria.bonos-por-rango")) {
+                    Map<String,Double> oldRates=Map.of("probabilidades.mineria.tier1",.65,
+                            "probabilidades.mineria.tier2",.90,"probabilidades.mineria.tier3",1.40,
+                            "mitrilo.probabilidades.tier2",1.0,"mitrilo.probabilidades.tier3",2.0);
+                    File backup=new File(folder,"backups/maestria-minera-v1/modules/"+path);
+                    if(!backup.exists()) {
+                        Files.createDirectories(backup.toPath().getParent());
+                        Files.copy(destination.toPath(),backup.toPath());
+                    }
+                    for(var rate:oldRates.entrySet()) {
+                        Object existing=yaml.get(rate.getKey());
+                        if(existing instanceof Number n && Double.compare(n.doubleValue(),rate.getValue())==0) {
+                            yaml.set(rate.getKey(),defaults.get(rate.getKey()));changed=true;
+                        }
+                    }
+                }
                 for (String key : defaults.getKeys(true)) {
                     if (!defaults.isConfigurationSection(key) && !yaml.contains(key)) {
                         yaml.set(key, defaults.get(key));

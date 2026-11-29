@@ -100,6 +100,7 @@ public final class SpectreCorePlugin extends JavaPlugin implements Listener, Tab
     private AuraSkillsBridge auraSkillsBridge;
     private ToastService toastService;
     public dev.hydev.spectrecore.integration.IntegrationRegistry integrations() { return integrations; }
+    public dev.hydev.spectrecore.systems.JobsModule jobsModule() { return jobs; }
     public AuraSkillsBridge auraSkillsBridge() { return auraSkillsBridge; }
     public ToastService toasts() { return toastService; }
     private boolean applyingSkillDamage;

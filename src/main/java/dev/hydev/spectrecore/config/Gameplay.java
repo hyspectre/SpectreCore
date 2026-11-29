@@ -153,6 +153,27 @@ public final class Gameplay {
                     throw new java.io.IOException("tesoros/mineria.yml: el Paladio debe conservar su ID");
             }
         }
+        validateMastery(ores);
+        bounded(ores,"gemas-mitrilo.probabilidad",0,100,false);
+        bounded(ores,"geodas.radio-busqueda",2,5,true);
+        bounded(ores,"geodas.max-modelos-activos",1,32,true);
+        var parts=ores.getMapList("geodas.modelo");
+        if(parts.isEmpty()||parts.size()>8)throw new java.io.IOException("Geodas: modelo requiere entre 1 y 8 piezas");
+        for(var part:parts) {
+            try {
+                Material material=Material.valueOf((String)part.get("material"));
+                if(org.bukkit.Bukkit.getServer()!=null && (!material.isBlock()||material.isAir()))throw new IllegalArgumentException();
+                for(String field:List.of("posicion","escala","rotacion")) {
+                    if(!(part.get(field) instanceof List<?> numbers)||numbers.size()!=3)throw new IllegalArgumentException();
+                    for(Object raw:numbers) {
+                        if(!(raw instanceof Number n)||!Double.isFinite(n.doubleValue()))throw new IllegalArgumentException();
+                        double v=n.doubleValue();
+                        if(field.equals("escala")?(v<=0||v>1):field.equals("rotacion")?Math.abs(v)>360:Math.abs(v)>1)
+                            throw new IllegalArgumentException();
+                    }
+                }
+            }catch(RuntimeException bad){throw new java.io.IOException("Geodas: pieza de modelo inválida",bad);}
+        }
         bounded(ores, "geodas.avance-por-mena", 0, 100, false);
         bounded(ores, "geodas.medidor-segundos", 1, 60, true);
         bounded(ores, "geodas.max-marcadores-visibles", 1, 16, true);
@@ -288,6 +309,42 @@ public final class Gameplay {
         Object cleaners=cooking.get("herramientas.limpiar");
         if(!(cleaners instanceof List<?> list))throw new java.io.IOException("cocina/config.yml: limpiar debe ser una lista");
         for(Object tool:list)checkTool(tool,tools);
+    }
+    private static void validateMastery(org.bukkit.configuration.file.YamlConfiguration cfg)throws java.io.IOException {
+        rankedList(cfg,"maestria.bonos-por-rango",1,200,true);
+        Set<Integer> slots=new HashSet<>();
+        for(String branch:List.of("paladio","pico-perdido","gemas-mitrilo","mitrilo","geodas")) {
+            String path="maestria.ramas."+branch+".";
+            rankedList(cfg,path+"monedas",1,1_000_000_000,false);
+            rankedList(cfg,path+"cantidades",0,2304,false);
+            bounded(cfg,path+"slot",0,26,true);
+            int slot=cfg.getInt(path+"slot");
+            if(slot==22||!slots.add(slot))throw new java.io.IOException("Maestría: ranura reservada o repetida");
+            if(!cfg.getString(path+"material-id","").matches("[A-Z][A-Z0-9_]{1,63}"))
+                throw new java.io.IOException("Maestría: material inválido "+branch);
+            try {
+                Material icon=Material.valueOf(cfg.getString(path+"icono",""));
+                if(org.bukkit.Bukkit.getServer()!=null && (!icon.isItem()||icon.isAir()))throw new IllegalArgumentException();
+            }catch(RuntimeException failure){throw new java.io.IOException("Maestría: icono inválido "+branch,failure);}
+            for(String field:List.of("nombre","material-nombre"))
+                if(!cfg.isString(path+field)||cfg.getString(path+field).isBlank())throw new java.io.IOException("Maestría: falta "+path+field);
+            if(!cfg.isList(path+"descripcion")||cfg.getStringList(path+"descripcion").isEmpty()
+                    ||cfg.getList(path+"descripcion").stream().anyMatch(v->!(v instanceof String)))
+                throw new java.io.IOException("Maestría: descripción inválida "+branch);
+        }
+        for(String field:List.of("titulo","rango","bono","efectiva","costo","monedas","material","comprar","bloqueada","contrato","maximo","datos","cerrar"))
+            if(!cfg.isString("maestria.menu."+field)||cfg.getString("maestria.menu."+field).isBlank())
+                throw new java.io.IOException("Maestría: texto inválido "+field);
+    }
+    private static void rankedList(org.bukkit.configuration.file.YamlConfiguration cfg,String path,int min,int max,boolean strict)throws java.io.IOException {
+        List<?> values=cfg.getList(path);
+        if(values==null||values.size()!=5)throw new java.io.IOException("Maestría: se requieren cinco rangos en "+path);
+        int previous=min-1;
+        for(Object value:values) {
+            if(!(value instanceof Number n)||n.doubleValue()!=n.intValue()||n.intValue()<min||n.intValue()>max
+                    ||(strict&&n.intValue()<=previous))throw new java.io.IOException("Maestría: rango inválido en "+path);
+            previous=n.intValue();
+        }
     }
     private static void bounded(org.bukkit.configuration.file.YamlConfiguration config,String key,double min,double max,boolean integer)throws java.io.IOException {
         Object value=config.get(key);

@@ -33,17 +33,19 @@ final class MiningGems implements Listener {
     private final MmoBridge mmo;
     private final MiningProgression progression;
     private final MithrilToolModule tools;
+    private final MiningMastery mastery;
     private final Map<UUID, Long> haste = new HashMap<>();
     private record Magnet(UUID owner, int range) {}
     private final Map<Location, Magnet> pending = new HashMap<>();
     private Method wrap, read;
     private boolean warned;
 
-    MiningGems(JavaPlugin plugin, MmoBridge mmo, MiningProgression progression, MithrilToolModule tools) {
+    MiningGems(JavaPlugin plugin, MmoBridge mmo, MiningProgression progression, MithrilToolModule tools, MiningMastery mastery) {
         this.plugin = plugin;
         this.mmo = mmo;
         this.progression = progression;
         this.tools = tools;
+        this.mastery=mastery;
     }
 
     static Map<String,Integer> ranks(String json) {
@@ -83,13 +85,25 @@ final class MiningGems implements Listener {
         }
     }
 
+    boolean eligible(Player p) {
+        ItemStack item=p.getInventory().getItemInMainHand();
+        return "TOOL".equals(mmo.type(item)) && ("PICO_MITRILO".equals(mmo.id(item))
+                ||"PICO_MITRILO_TEMPLADO".equals(mmo.id(item))) && progression.meets(p,"mitrilo");
+    }
+    double chance(Player p) {
+        return MiningMasteryRules.chance(dev.hydev.spectrecore.config.Settings.module("tesoros/mineria.yml")
+                .getDouble("gemas-mitrilo.probabilidad"),mastery.bonus(p,MiningMastery.Branch.GEMAS));
+    }
+    int veta(Player p) {
+        var item=p.getInventory().getItemInMainHand();
+        return "TOOL".equals(mmo.type(item))?socketed(item).getOrDefault("VETA",0):0;
+    }
     int mine(Player player, Block block, BiConsumer<Player, ItemStack> deliver) {
         ItemStack held = player.getInventory().getItemInMainHand();
         if (!"TOOL".equals(mmo.type(held))) return 0;
         var random = ThreadLocalRandom.current();
         String tool = mmo.id(held);
-        if (("PICO_MITRILO".equals(tool) || "PICO_MITRILO_TEMPLADO".equals(tool))
-                && random.nextDouble() < .01 && progression.meets(player,"mitrilo")) {
+        if (eligible(player) && random.nextDouble(100) < chance(player)) {
             ItemStack gem = mmo.build("GEM_STONE", POOL.get(random.nextInt(POOL.size())),1);
             if (gem != null) {
                 deliver.accept(player,gem);

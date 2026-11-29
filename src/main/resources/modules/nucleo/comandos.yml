@@ -110,6 +110,10 @@ cocina:
   descripcion: "Sistema de cocina arcana"
   uso: "/spectrecore cocina <ayuda|libro|recetas|estado|reparar|recargar>"
 rutas:
+  mineria:
+    maestria:
+      uso: "/spectrecore mineria maestria"
+      descripcion: "Abrir Maestría Minera"
   status:
     uso: "/spectrecore status"
     descripcion: "Estado de habilidades"

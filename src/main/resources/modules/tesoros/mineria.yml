@@ -19,8 +19,8 @@ mitrilo:
       PICO_MITRILO: 1.25
       PICO_MITRILO_TEMPLADO: 1.60
   probabilidades:
-    tier2: 1.0
-    tier3: 2.0
+    tier2: 3.0
+    tier3: 5.0
 # Resonancia independiente en los PDC de cada objeto; el Pico Perdido
 # conserva su propio sistema anterior y no comparte energía con Mitrilo.
 herramientas-mitrilo:
@@ -124,7 +124,7 @@ encuentros:
       fragmento: {tipo: MATERIAL, id: FRAGMENTO_PICO_PERDIDO, nombre: "Fragmento del Pico Perdido", probabilidad: 65.0, minimo: 1, maximo: 1}
 
 probabilidades:
-  mineria: {tier1: 0.65, tier2: 0.90, tier3: 1.40}
+  mineria: {tier1: 1.25, tier2: 2.0, tier3: 3.0}
 visuales:
   activados: true
   max-animaciones: 32
@@ -137,3 +137,80 @@ geodas:
   medidor-segundos: 12
   max-marcadores-visibles: 8
   distancia-marcador: 32
+  radio-busqueda: 4
+  max-modelos-activos: 24
+  # Cada pieza se centra en su posición y rota en grados XYZ. Modelo de un bloque.
+  modelo:
+  - {material: SMOOTH_BASALT, posicion: [0.0, 0.48, 0.0], escala: [0.65, 0.55, 0.65], rotacion: [20, 35, 15]}
+  - {material: CALCITE, posicion: [0.0, 0.52, 0.0], escala: [0.52, 0.55, 0.52], rotacion: [15, 35, -15]}
+  - {material: AMETHYST_BLOCK, posicion: [0.0, 0.58, 0.0], escala: [0.44, 0.52, 0.44], rotacion: [15, 35, -15]}
+  - {material: AMETHYST_BLOCK, posicion: [-0.23, 0.63, 0.04], escala: [0.19, 0.50, 0.19], rotacion: [15, 25, 30]}
+  - {material: AMETHYST_BLOCK, posicion: [0.21, 0.67, -0.04], escala: [0.18, 0.52, 0.18], rotacion: [-15, 65, -28]}
+  - {material: AMETHYST_BLOCK, posicion: [0.01, 0.72, 0.24], escala: [0.17, 0.38, 0.17], rotacion: [32, 10, 0]}
+
+gemas-mitrilo:
+  probabilidad: 1.0
+
+# Rangos permanentes por jugador. Bonos relativos, no puntos porcentuales.
+maestria:
+  bonos-por-rango: [20, 40, 60, 80, 100]
+  menu:
+    titulo: "<dark_gray>✦ <gold>Maestría Minera"
+    rango: "<gray>Rango: <white>{rango} / 5"
+    bono: "<gray>Bonificación: <aqua>+{actual}% <gray>→ <green>+{siguiente}%"
+    efectiva: "<gray>Actual: <white>{valor}"
+    costo: "<gold>ᴄᴏsᴛᴏ ᴅᴇ ᴍᴇᴊᴏʀᴀ"
+    monedas: "<gray>◇ <gold>{cantidad} monedas"
+    material: "<gray>◇ <white>{cantidad} {material}"
+    comprar: "<yellow>► Clic para mejorar"
+    bloqueada: "<yellow>Requiere Minería {nivel} y su desbloqueo"
+    contrato: "<yellow>Requiere contrato Experimentado o Profesional"
+    maximo: "<green>✦ Maestría completa"
+    datos: "<red>Progreso no disponible"
+    cerrar: "<gray>Cerrar"
+  ramas:
+    paladio:
+      slot: 10
+      icono: GOLD_INGOT
+      nombre: "<gradient:#D5A34C:#FFE8A1>Hallazgo de Paladio</gradient>"
+      descripcion: ["<gray>Encuentra Paladio con mayor frecuencia."]
+      monedas: [250, 600, 1200, 2200, 4000]
+      material-id: "COBRE"
+      material-nombre: "Cobres hechizados"
+      cantidades: [1, 2, 3, 5, 8]
+    pico-perdido:
+      slot: 11
+      icono: AMETHYST_SHARD
+      nombre: "<gradient:#8867BD:#D8B6FF>Resonancia del Pico Perdido</gradient>"
+      descripcion: ["<gray>Carga resonancia más rápido al minar.", "<gray>No cambia la calidad de las gemas."]
+      monedas: [400, 800, 1500, 2800, 5000]
+      material-id: "LAPIS"
+      material-nombre: "Lapislázulis hechizados"
+      cantidades: [1, 2, 3, 5, 8]
+    gemas-mitrilo:
+      slot: 13
+      icono: DIAMOND
+      nombre: "<gradient:#4ABCB0:#B2F5F1>Gemas de Mitrilo</gradient>"
+      descripcion: ["<gray>Aumenta el hallazgo de gemas de rama.", "<gray>Usa un pico de Mitrilo o Templado."]
+      monedas: [500, 1000, 1800, 3200, 6000]
+      material-id: "REDSTONE"
+      material-nombre: "Redstones hechizadas"
+      cantidades: [1, 2, 3, 5, 8]
+    mitrilo:
+      slot: 15
+      icono: IRON_INGOT
+      nombre: "<gradient:#7196CE:#C5E6FF>Hallazgo de Mitrilo</gradient>"
+      descripcion: ["<gray>Encuentra Mitrilo con mayor frecuencia."]
+      monedas: [500, 1000, 1500, 3000, 6000]
+      material-id: "HIERRO"
+      material-nombre: "Hierros hechizados"
+      cantidades: [2, 3, 8, 12, 16]
+    geodas:
+      slot: 16
+      icono: AMETHYST_CLUSTER
+      nombre: "<gradient:#9260CF:#E5B9FF>Descubrimiento de geodas</gradient>"
+      descripcion: ["<gray>Acumula más progreso por mena apta.", "<gray>Diamante, esmeralda y redstone."]
+      monedas: [700, 1400, 2400, 4000, 7500]
+      material-id: "DIAMANTE"
+      material-nombre: "Diamantes hechizados"
+      cantidades: [1, 1, 2, 3, 4]

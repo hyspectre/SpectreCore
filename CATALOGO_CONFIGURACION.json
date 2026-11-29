@@ -3,313 +3,313 @@
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.etiqueta-035",
     "predeterminado": "Configuración modular inválida: ",
-    "origen": "SpectreCorePlugin.java:119"
+    "origen": "SpectreCorePlugin.java:120"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-001",
     "predeterminado": "Esta función no está disponible. Revisa la consola del servidor.",
-    "origen": "SpectreCorePlugin.java:156"
+    "origen": "SpectreCorePlugin.java:157"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-002",
     "predeterminado": "Hay sistemas incompatibles activos. Consulta a administración antes de continuar.",
-    "origen": "SpectreCorePlugin.java:161"
+    "origen": "SpectreCorePlugin.java:162"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-003",
     "predeterminado": "La minería especial está desactivada.",
-    "origen": "SpectreCorePlugin.java:208"
+    "origen": "SpectreCorePlugin.java:209"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-004",
     "predeterminado": "Actividades desactivadas.",
-    "origen": "SpectreCorePlugin.java:224"
+    "origen": "SpectreCorePlugin.java:225"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-005",
     "predeterminado": "Esta función no pudo iniciarse. Revisa la consola.",
-    "origen": "SpectreCorePlugin.java:243"
+    "origen": "SpectreCorePlugin.java:244"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-006",
     "predeterminado": "Esta guía se abre dentro del juego.",
-    "origen": "SpectreCorePlugin.java:250"
+    "origen": "SpectreCorePlugin.java:251"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "MagoMenu.no-disponible",
     "predeterminado": "<red>El Mago está temporalmente desactivado.</red>",
-    "origen": "SpectreCorePlugin.java:279"
+    "origen": "SpectreCorePlugin.java:280"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-007",
     "predeterminado": "Hydev {getpluginmeta-getversion}: habilidades={skillsenabled}, cocina={cookingenabled}.",
-    "origen": "SpectreCorePlugin.java:285"
+    "origen": "SpectreCorePlugin.java:286"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-008",
     "predeterminado": "Se actualizaron ajustes anteriores; el archivo original sigue intacto.",
-    "origen": "SpectreCorePlugin.java:299"
+    "origen": "SpectreCorePlugin.java:300"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-009",
     "predeterminado": "No se pudo migrar configuración antigua: {ex-getmessage}",
-    "origen": "SpectreCorePlugin.java:301"
+    "origen": "SpectreCorePlugin.java:302"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.sin-permiso",
     "predeterminado": "<red>Sin permiso.</red>",
-    "origen": "SpectreCorePlugin.java:446"
+    "origen": "SpectreCorePlugin.java:447"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Integraciones.estado",
     "predeterminado": "{nombre}: {estado}",
-    "origen": "SpectreCorePlugin.java:453"
+    "origen": "SpectreCorePlugin.java:454"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Integraciones.activo",
     "predeterminado": "<green>detectado</green>",
-    "origen": "SpectreCorePlugin.java:455"
+    "origen": "SpectreCorePlugin.java:456"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Integraciones.inactivo",
     "predeterminado": "<gray>no activo</gray>",
-    "origen": "SpectreCorePlugin.java:456"
+    "origen": "SpectreCorePlugin.java:457"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.sin-permiso",
     "predeterminado": "<red>Sin permiso.</red>",
-    "origen": "SpectreCorePlugin.java:474"
+    "origen": "SpectreCorePlugin.java:475"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Diagnostico.estado",
     "predeterminado": "<gold>Hydev — diagnóstico: {estado}</gold>",
-    "origen": "SpectreCorePlugin.java:481"
+    "origen": "SpectreCorePlugin.java:482"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Diagnostico.cocina",
     "predeterminado": "<gray>Cocina: {estado}</gray>",
-    "origen": "SpectreCorePlugin.java:483"
+    "origen": "SpectreCorePlugin.java:484"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Diagnostico.cofres",
     "predeterminado": "<gray>Cofres: {estado}</gray>",
-    "origen": "SpectreCorePlugin.java:485"
+    "origen": "SpectreCorePlugin.java:486"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Diagnostico.modelos",
     "predeterminado": "<gray>Modelos: {estado}</gray>",
-    "origen": "SpectreCorePlugin.java:487"
+    "origen": "SpectreCorePlugin.java:488"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Diagnostico.metrica",
     "predeterminado": "<gray>{metrica}: eventos={eventos}, fallos={fallos}, promedio={promedio}ms</gray>",
-    "origen": "SpectreCorePlugin.java:489"
+    "origen": "SpectreCorePlugin.java:490"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.sin-permiso",
     "predeterminado": "<red>Sin permiso.</red>",
-    "origen": "SpectreCorePlugin.java:495"
+    "origen": "SpectreCorePlugin.java:496"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.solo-jugador",
     "predeterminado": "<red>Solo jugador.</red>",
-    "origen": "SpectreCorePlugin.java:496"
+    "origen": "SpectreCorePlugin.java:497"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.uso",
     "predeterminado": "<gray>Uso: /spectrecore modelo vista|colocar <bold>t;id&gt; / quitar <bold>t;UUID&gt; / lista</gray>",
-    "origen": "SpectreCorePlugin.java:500"
+    "origen": "SpectreCorePlugin.java:501"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.uso",
     "predeterminado": "<gray>Uso: /spectrecore modelo vista|colocar <bold>t;id&gt; / quitar <bold>t;UUID&gt; / lista</gray>",
-    "origen": "SpectreCorePlugin.java:507"
+    "origen": "SpectreCorePlugin.java:508"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-010",
     "predeterminado": "Agricultura desactivada.",
-    "origen": "SpectreCorePlugin.java:513"
+    "origen": "SpectreCorePlugin.java:514"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-011",
     "predeterminado": "Tesoros de combate desactivados.",
-    "origen": "SpectreCorePlugin.java:517"
+    "origen": "SpectreCorePlugin.java:518"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-012",
     "predeterminado": "Minería desactivada.",
-    "origen": "SpectreCorePlugin.java:521"
+    "origen": "SpectreCorePlugin.java:522"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-014",
     "predeterminado": "<reset><gray>Usa /mago cocina para aprender o /spectrecore cocina recetas para consultar recetas.",
-    "origen": "SpectreCorePlugin.java:529"
+    "origen": "SpectreCorePlugin.java:530"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-015",
     "predeterminado": "<reset><red>Sin permiso.",
-    "origen": "SpectreCorePlugin.java:524"
+    "origen": "SpectreCorePlugin.java:525"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-016",
     "predeterminado": "<reset><red>No se pudieron actualizar los ajustes. Se conserva la configuración anterior.",
-    "origen": "SpectreCorePlugin.java:536"
+    "origen": "SpectreCorePlugin.java:537"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "MagoMenu.reload-error",
     "predeterminado": "<red>No se pudo actualizar la guía. Se conserva la versión anterior.</red>",
-    "origen": "SpectreCorePlugin.java:546"
+    "origen": "SpectreCorePlugin.java:547"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Modelos.settings-invalido",
     "predeterminado": "<red>No se pudieron actualizar los ajustes de modelos.</red>",
-    "origen": "SpectreCorePlugin.java:551"
+    "origen": "SpectreCorePlugin.java:552"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-017",
     "predeterminado": "<reset><green>Se actualizaron los ajustes. Todos los módulos permanecen activos.",
-    "origen": "SpectreCorePlugin.java:564"
+    "origen": "SpectreCorePlugin.java:565"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-018",
     "predeterminado": "<reset><red>Solo consola.",
-    "origen": "SpectreCorePlugin.java:569"
+    "origen": "SpectreCorePlugin.java:570"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-019",
     "predeterminado": "Uso: /spectrecore blink <jugador>",
-    "origen": "SpectreCorePlugin.java:570"
+    "origen": "SpectreCorePlugin.java:571"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-020",
     "predeterminado": "<reset><red>Jugador no conectado.",
-    "origen": "SpectreCorePlugin.java:573"
+    "origen": "SpectreCorePlugin.java:574"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-021",
     "predeterminado": "<reset><gray>Usa este comando desde el juego (salvo reload/blink).",
-    "origen": "SpectreCorePlugin.java:576"
+    "origen": "SpectreCorePlugin.java:577"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-022",
     "predeterminado": "<reset><light_purple>✦ Hydev <reset><gray>| Estado de habilidades",
-    "origen": "SpectreCorePlugin.java:579"
+    "origen": "SpectreCorePlugin.java:580"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-023",
     "predeterminado": "<reset><red>Sin permiso.",
-    "origen": "SpectreCorePlugin.java:583"
+    "origen": "SpectreCorePlugin.java:584"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-024",
     "predeterminado": "<reset><red>Módulo desconocido. Usa /spectrecore demo <nombre> (Tab).",
-    "origen": "SpectreCorePlugin.java:587"
+    "origen": "SpectreCorePlugin.java:588"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-025",
     "predeterminado": "<reset><gray>Demo desactivada.",
-    "origen": "SpectreCorePlugin.java:590"
+    "origen": "SpectreCorePlugin.java:591"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-026",
     "predeterminado": "<reset><green>Demo de {requested} activa.",
-    "origen": "SpectreCorePlugin.java:592"
+    "origen": "SpectreCorePlugin.java:593"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-027",
     "predeterminado": "<reset><green>Habilidades y tiempos de espera reiniciados.",
-    "origen": "SpectreCorePlugin.java:598"
+    "origen": "SpectreCorePlugin.java:599"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-028",
     "predeterminado": "<reset><gray>/spectrecore ayuda",
-    "origen": "SpectreCorePlugin.java:601"
+    "origen": "SpectreCorePlugin.java:602"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-029",
     "predeterminado": "<reset><red>Sin permiso.",
-    "origen": "SpectreCorePlugin.java:612"
+    "origen": "SpectreCorePlugin.java:613"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-030",
     "predeterminado": "Usa este comando dentro del juego.",
-    "origen": "SpectreCorePlugin.java:613"
+    "origen": "SpectreCorePlugin.java:614"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-031",
     "predeterminado": "<reset><red>Sostén un objeto con nombre personalizado.",
-    "origen": "SpectreCorePlugin.java:615"
+    "origen": "SpectreCorePlugin.java:616"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-032",
     "predeterminado": "Nombre: ",
-    "origen": "SpectreCorePlugin.java:618"
+    "origen": "SpectreCorePlugin.java:619"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-033",
     "predeterminado": "[COPIAR NOMBRE]",
-    "origen": "SpectreCorePlugin.java:619"
+    "origen": "SpectreCorePlugin.java:620"
   },
   {
     "archivo": "nucleo/ajustes.yml",
     "clave": "SpectreCorePlugin.color-001",
     "predeterminado": "GREEN",
-    "origen": "SpectreCorePlugin.java:619"
+    "origen": "SpectreCorePlugin.java:620"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-034",
     "predeterminado": "Nombre del item: [{valor1}]",
-    "origen": "SpectreCorePlugin.java:620"
+    "origen": "SpectreCorePlugin.java:621"
   },
   {
     "archivo": "dungeons/mensajes.yml",
@@ -675,85 +675,85 @@
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.mensaje-006",
     "predeterminado": "Trabajos: no se pudo confirmar el pago. No se aplicó el tiempo de espera.",
-    "origen": "JobsModule.java:370"
+    "origen": "JobsModule.java:371"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.particle-002",
     "predeterminado": "GLOW",
-    "origen": "JobsModule.java:372"
+    "origen": "JobsModule.java:373"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.spawnparticle-001-arg2",
     "predeterminado": 10,
-    "origen": "JobsModule.java:372"
+    "origen": "JobsModule.java:373"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.spawnparticle-002-arg3",
     "predeterminado": 0.3,
-    "origen": "JobsModule.java:372"
+    "origen": "JobsModule.java:373"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.spawnparticle-003-arg4",
     "predeterminado": 0.3,
-    "origen": "JobsModule.java:372"
+    "origen": "JobsModule.java:373"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.spawnparticle-004-arg5",
     "predeterminado": 0.3,
-    "origen": "JobsModule.java:372"
+    "origen": "JobsModule.java:373"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.spawnparticle-005-arg6",
     "predeterminado": 0.05,
-    "origen": "JobsModule.java:372"
+    "origen": "JobsModule.java:373"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.sound-003",
     "predeterminado": "ENTITY_EXPERIENCE_ORB_PICKUP",
-    "origen": "JobsModule.java:379"
+    "origen": "JobsModule.java:380"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.playsound-006-arg2",
     "predeterminado": 0.5,
-    "origen": "JobsModule.java:379"
+    "origen": "JobsModule.java:380"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.playsound-007-arg3",
     "predeterminado": 1.5,
-    "origen": "JobsModule.java:379"
+    "origen": "JobsModule.java:380"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.mensaje-007",
     "predeterminado": "{valor1}+{amount} {prefijo} · {job}",
-    "origen": "JobsModule.java:373"
+    "origen": "JobsModule.java:374"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.texto-004",
     "predeterminado": "Pago solicitado: ",
-    "origen": "JobsModule.java:373"
+    "origen": "JobsModule.java:374"
   },
   {
     "archivo": "trabajos/ajustes.yml",
     "clave": "JobsModule.color-004",
     "predeterminado": "GOLD",
-    "origen": "JobsModule.java:380"
+    "origen": "JobsModule.java:381"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.mensaje-008",
     "predeterminado": "Trabajos: faltan o son inválidos dinero/cooldown de {job}.{level}. Esa categoría no paga hasta configurarse.",
-    "origen": "JobsModule.java:383"
+    "origen": "JobsModule.java:384"
   },
   {
     "archivo": "nucleo/ajustes.yml",
@@ -1719,397 +1719,397 @@
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-002",
     "predeterminado": "{prefix}<reset><gray>La resonancia se ha disipado.",
-    "origen": "MiningModule.java:420"
+    "origen": "MiningModule.java:463"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.texto-001",
     "predeterminado": "Superior",
-    "origen": "MiningModule.java:439"
+    "origen": "MiningModule.java:482"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.texto-002",
     "predeterminado": "Intermedia",
-    "origen": "MiningModule.java:439"
+    "origen": "MiningModule.java:482"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.etiqueta-047",
     "predeterminado": "Básica",
-    "origen": "MiningModule.java:439"
+    "origen": "MiningModule.java:482"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-003",
     "predeterminado": "DARK_PURPLE",
-    "origen": "MiningModule.java:440"
+    "origen": "MiningModule.java:483"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-004",
     "predeterminado": "BLUE",
-    "origen": "MiningModule.java:440"
+    "origen": "MiningModule.java:483"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-005",
     "predeterminado": "GREEN",
-    "origen": "MiningModule.java:440"
+    "origen": "MiningModule.java:483"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-004",
     "predeterminado": "✦ GEMA EXTRAÍDA",
-    "origen": "MiningModule.java:443"
+    "origen": "MiningModule.java:486"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-006",
     "predeterminado": "LIGHT_PURPLE",
-    "origen": "MiningModule.java:443"
+    "origen": "MiningModule.java:486"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-005",
     "predeterminado": "Calidad: {label}",
-    "origen": "MiningModule.java:443"
+    "origen": "MiningModule.java:486"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.ofmillis-001-arg0",
     "predeterminado": 150,
-    "origen": "MiningModule.java:443"
+    "origen": "MiningModule.java:486"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.ofseconds-002-arg0",
     "predeterminado": 2,
-    "origen": "MiningModule.java:443"
+    "origen": "MiningModule.java:486"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.ofmillis-003-arg0",
     "predeterminado": 350,
-    "origen": "MiningModule.java:443"
+    "origen": "MiningModule.java:486"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.sound-007",
     "predeterminado": "BLOCK_AMETHYST_BLOCK_CHIME",
-    "origen": "MiningModule.java:444"
+    "origen": "MiningModule.java:487"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.playsound-004-arg2",
     "predeterminado": 1.0,
-    "origen": "MiningModule.java:444"
+    "origen": "MiningModule.java:487"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.playsound-005-arg3",
     "predeterminado": 1.2,
-    "origen": "MiningModule.java:444"
+    "origen": "MiningModule.java:487"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-006",
     "predeterminado": "{prefix}<reset><white>Has extraído una gema de calidad {label}.",
-    "origen": "MiningModule.java:445"
+    "origen": "MiningModule.java:488"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.sound-008",
     "predeterminado": "BLOCK_AMETHYST_BLOCK_RESONATE",
-    "origen": "MiningModule.java:458"
+    "origen": "MiningModule.java:506"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.playsound-006-arg2",
     "predeterminado": 1.0,
-    "origen": "MiningModule.java:458"
+    "origen": "MiningModule.java:506"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.playsound-007-arg3",
     "predeterminado": 1.4,
-    "origen": "MiningModule.java:458"
+    "origen": "MiningModule.java:506"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-007",
     "predeterminado": "{prefix}<reset><light_purple><bold>RESONANCIA COMPLETA",
-    "origen": "MiningModule.java:459"
+    "origen": "MiningModule.java:507"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-008",
     "predeterminado": "<reset><gray>Agáchate y rompe un mineral en los próximos {window} segundos.",
-    "origen": "MiningModule.java:460"
+    "origen": "MiningModule.java:508"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-009",
     "predeterminado": "<reset><gray>La calidad depende del mineral que elijas.",
-    "origen": "MiningModule.java:461"
+    "origen": "MiningModule.java:509"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.sound-013",
     "predeterminado": "ENTITY_EXPERIENCE_ORB_PICKUP",
-    "origen": "MiningModule.java:489"
+    "origen": "MiningModule.java:531"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.playsound-008-arg2",
     "predeterminado": 1.0,
-    "origen": "MiningModule.java:489"
+    "origen": "MiningModule.java:531"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.playsound-009-arg3",
     "predeterminado": 1.5,
-    "origen": "MiningModule.java:489"
+    "origen": "MiningModule.java:531"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningModule.mensaje-014",
     "predeterminado": "¡TESORO ENCONTRADO!",
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.color-014",
     "predeterminado": "GOLD",
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningModule.mensaje-015",
     "predeterminado": "✦ {reward-getamount} minerales raros",
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.color-015",
     "predeterminado": "YELLOW",
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.ofmillis-010-arg0",
     "predeterminado": 150,
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.ofseconds-011-arg0",
     "predeterminado": 2,
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/ajustes.yml",
     "clave": "MiningModule.ofmillis-012-arg0",
     "predeterminado": 350,
-    "origen": "MiningModule.java:490"
+    "origen": "MiningModule.java:532"
   },
   {
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningModule.mensaje-016",
     "predeterminado": "<reset><white>↹ <reset><yellow>¡Obtuviste un mineral raro!",
-    "origen": "MiningModule.java:491"
+    "origen": "MiningModule.java:533"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-017",
     "predeterminado": "{prefix}<reset><red>La recompensa no está disponible. Avisa a administración.",
-    "origen": "MiningModule.java:542"
+    "origen": "MiningModule.java:610"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-018",
     "predeterminado": "No se pudo generar el hallazgo minero ({type}:{id}).",
-    "origen": "MiningModule.java:543"
+    "origen": "MiningModule.java:611"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-019",
     "predeterminado": "<reset><red>No tienes permiso.",
-    "origen": "MiningModule.java:552"
+    "origen": "MiningModule.java:620"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-020",
     "predeterminado": "Usa la demostración dentro del juego.",
-    "origen": "MiningModule.java:553"
+    "origen": "MiningModule.java:621"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-021",
     "predeterminado": "/spectrecore tesoros mineria <1|2|3> o /spectrecore tesoros gema <basica|intermedia|superior>",
-    "origen": "MiningModule.java:554"
+    "origen": "MiningModule.java:622"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-022",
     "predeterminado": "Tesoros mineros desactivados.",
-    "origen": "MiningModule.java:558"
+    "origen": "MiningModule.java:626"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-023",
     "predeterminado": "<reset><red>Nivel válido: 1, 2 o 3.",
-    "origen": "MiningModule.java:561"
+    "origen": "MiningModule.java:629"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-024",
     "predeterminado": "Resonancia desactivada.",
-    "origen": "MiningModule.java:564"
+    "origen": "MiningModule.java:632"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-025",
     "predeterminado": "<reset><red>Calidad válida: basica, intermedia o superior.",
-    "origen": "MiningModule.java:566"
+    "origen": "MiningModule.java:634"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-026",
     "predeterminado": "<reset><red>Usa tesoro o gema.",
-    "origen": "MiningModule.java:569"
+    "origen": "MiningModule.java:637"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-027",
     "predeterminado": "<reset><gray>Vista previa visual: no entrega objetos ni cambia la resonancia.",
-    "origen": "MiningModule.java:570"
+    "origen": "MiningModule.java:638"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-028",
     "predeterminado": "Usa este comando dentro del juego.",
-    "origen": "MiningModule.java:579"
+    "origen": "MiningModule.java:647"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-029",
     "predeterminado": "<reset><red>No tienes permiso.",
-    "origen": "MiningModule.java:580"
+    "origen": "MiningModule.java:648"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-030",
     "predeterminado": "Resonancia desactivada.",
-    "origen": "MiningModule.java:591"
+    "origen": "MiningModule.java:659"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-031",
     "predeterminado": "{prefix}<reset><white>Pico Perdido: <reset><light_purple>{state-charge}<reset><gray>/<reset><light_purple>{maximum}",
-    "origen": "MiningModule.java:592"
+    "origen": "MiningModule.java:660"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-032",
     "predeterminado": "<reset><gray>Lista para extraer: {valor1} s.",
-    "origen": "MiningModule.java:593"
+    "origen": "MiningModule.java:661"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-033",
     "predeterminado": "<reset><red>Debes sostener un objeto con nombre personalizado.",
-    "origen": "MiningModule.java:598"
+    "origen": "MiningModule.java:666"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-034",
     "predeterminado": "Nombre original: ",
-    "origen": "MiningModule.java:599"
+    "origen": "MiningModule.java:667"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-016",
     "predeterminado": "GRAY",
-    "origen": "MiningModule.java:599"
+    "origen": "MiningModule.java:667"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-035",
     "predeterminado": "Nombre sin colores: [{plain}]",
-    "origen": "MiningModule.java:600"
+    "origen": "MiningModule.java:668"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-017",
     "predeterminado": "WHITE",
-    "origen": "MiningModule.java:600"
+    "origen": "MiningModule.java:668"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-036",
     "predeterminado": "[COPIAR NOMBRE]",
-    "origen": "MiningModule.java:601"
+    "origen": "MiningModule.java:669"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.color-018",
     "predeterminado": "GREEN",
-    "origen": "MiningModule.java:601"
+    "origen": "MiningModule.java:669"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-037",
     "predeterminado": "Nombre del item: [{valor1}]",
-    "origen": "MiningModule.java:602"
+    "origen": "MiningModule.java:670"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-038",
     "predeterminado": "<reset><light_purple>HYDEV · DIAGNÓSTICO MINERO",
-    "origen": "MiningModule.java:604"
+    "origen": "MiningModule.java:672"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-039",
     "predeterminado": "<reset><gray>Herramienta: <reset><white>{held-gettype} <reset><gray>| Nombre: <reset><white>{plain}",
-    "origen": "MiningModule.java:605"
+    "origen": "MiningModule.java:673"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-040",
     "predeterminado": "<gray>Herramienta inspeccionada.",
-    "origen": "MiningModule.java:606"
+    "origen": "MiningModule.java:674"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-041",
     "predeterminado": "<gray>Condiciones de extracción verificadas.",
-    "origen": "MiningModule.java:607"
+    "origen": "MiningModule.java:675"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-042",
     "predeterminado": "<reset><gray>Herramienta válida: <reset><white>{tool-held} <reset><gray>| Carga: <reset><white>{state-charge}/{maximum}",
-    "origen": "MiningModule.java:608"
+    "origen": "MiningModule.java:676"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-043",
     "predeterminado": "<reset><gray>Probabilidades T1/T2/T3: <reset><white>{valor1}/{valor2}/{valor3}",
-    "origen": "MiningModule.java:609"
+    "origen": "MiningModule.java:677"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-044",
     "predeterminado": "UUID inválido en mining-data.yml: {key}",
-    "origen": "MiningModule.java:624"
+    "origen": "MiningModule.java:692"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-045",
     "predeterminado": "No se pudo guardar la minería: {error-getmessage}",
-    "origen": "MiningModule.java:661"
+    "origen": "MiningModule.java:729"
   },
   {
     "archivo": "equipamiento/ajustes.yml",
@@ -8457,67 +8457,67 @@
     "archivo": "nucleo/mensajes.yml",
     "clave": "Diagnostico.solo-consola",
     "predeterminado": "<gray>El diagnóstico administrativo se consulta desde la consola.",
-    "origen": "SpectreCorePlugin.java:477"
+    "origen": "SpectreCorePlugin.java:478"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "Integraciones.solo-consola",
     "predeterminado": "<gray>Esta revisión administrativa solo está disponible desde la consola.",
-    "origen": "SpectreCorePlugin.java:449"
+    "origen": "SpectreCorePlugin.java:450"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "SpectreCorePlugin.mensaje-015",
     "predeterminado": "<reset><red>Sin permiso.",
-    "origen": "SpectreCorePlugin.java:532"
+    "origen": "SpectreCorePlugin.java:533"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "ToastService.no-disponible",
     "predeterminado": "<reset><yellow>Esta notificación no está disponible.",
-    "origen": "SpectreCorePlugin.java:469"
+    "origen": "SpectreCorePlugin.java:470"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "ToastService.permiso",
     "predeterminado": "<reset><red>Sin permiso.",
-    "origen": "SpectreCorePlugin.java:460"
+    "origen": "SpectreCorePlugin.java:461"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "ToastService.solicitado",
     "predeterminado": "<reset><gray>Toast solicitado (puede estar filtrado por antispam).",
-    "origen": "SpectreCorePlugin.java:470"
+    "origen": "SpectreCorePlugin.java:471"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "ToastService.solo-jugador",
     "predeterminado": "<reset><gray>Prueba el toast desde el juego.",
-    "origen": "SpectreCorePlugin.java:461"
+    "origen": "SpectreCorePlugin.java:462"
   },
   {
     "archivo": "nucleo/mensajes.yml",
     "clave": "ToastService.uso",
     "predeterminado": "<reset><yellow>Uso: /spectrecore toast prueba <id>",
-    "origen": "SpectreCorePlugin.java:465"
+    "origen": "SpectreCorePlugin.java:466"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.barra-carga",
     "predeterminado": "<light_purple>✦ Resonancia <white>{carga}/{max}",
-    "origen": "MiningModule.java:150"
+    "origen": "MiningModule.java:163"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.barra-lista",
     "predeterminado": "<light_purple>✦ Agáchate y mina · {s} s",
-    "origen": "MiningModule.java:146"
+    "origen": "MiningModule.java:159"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.datos-no-disponibles",
     "predeterminado": "<red>La resonancia no está disponible. Avisa a administración.",
-    "origen": "MiningModule.java:586"
+    "origen": "MiningModule.java:654"
   },
   {
     "archivo": "resonancia/mensajes.yml",
@@ -8529,61 +8529,61 @@
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-abierta",
     "predeterminado": "<green>✦ Geoda abierta: <white>{gema} IV",
-    "origen": "MiningModule.java:401"
+    "origen": "MiningModule.java:444"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-descubierta",
     "predeterminado": "<light_purple>Geoda descubierta <gray>· {x}, {y}, {z} · Reservada para ti durante {minutos} min.",
-    "origen": "MiningModule.java:266"
+    "origen": "MiningModule.java:283"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-diamante",
     "predeterminado": "<yellow>Necesitas un Diamante Loco III.",
-    "origen": "MiningModule.java:367"
+    "origen": "MiningModule.java:409"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-inventario",
     "predeterminado": "<red>Libera espacio para la gema antes de abrir la geoda.",
-    "origen": "MiningModule.java:395"
+    "origen": "MiningModule.java:437"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-no-disponible",
     "predeterminado": "<yellow>Este núcleo aún no está disponible.",
-    "origen": "MiningModule.java:371"
+    "origen": "MiningModule.java:413"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-protegida",
     "predeterminado": "<red>No puedes abrir una geoda aquí.",
-    "origen": "MiningModule.java:342"
+    "origen": "MiningModule.java:385"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-requisito",
     "predeterminado": "<red>Necesitas Resonancia Arcana para abrir geodas.",
-    "origen": "MiningModule.java:338"
+    "origen": "MiningModule.java:381"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-seleccion",
     "predeterminado": "<light_purple>{gema} IV <gray>· Agáchate y pulsa para cambiar. Pulsa de pie para abrir.",
-    "origen": "MiningModule.java:355"
+    "origen": "MiningModule.java:397"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.geoda-sellada",
     "predeterminado": "<gray>Geoda sellada · Usa una Llave Resonante",
-    "origen": "MiningModule.java:347"
+    "origen": "MiningModule.java:390"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.mensaje-019",
     "predeterminado": "<reset><red>No tienes permiso.",
-    "origen": "MiningModule.java:576"
+    "origen": "MiningModule.java:644"
   },
   {
     "archivo": "resonancia/mensajes.yml",
@@ -8841,7 +8841,7 @@
     "archivo": "tesoros/mensajes.yml",
     "clave": "MiningModule.mitrilo",
     "predeterminado": "<aqua>✦ Encontraste <white>{cantidad} <aqua>Mitrilo.",
-    "origen": "MiningModule.java:534"
+    "origen": "MiningModule.java:602"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -8931,37 +8931,37 @@
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-exito",
     "predeterminado": "<reset><green>Contrato firmado: {trabajo} {rango}. Precio: {precio} ↾.",
-    "origen": "JobsModule.java:314"
+    "origen": "JobsModule.java:315"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-fallo",
     "predeterminado": "<reset><red>No se pudo guardar el contrato. Se intentó devolver el pago.",
-    "origen": "JobsModule.java:304"
+    "origen": "JobsModule.java:305"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-rechazado",
     "predeterminado": "<red>{motivo}",
-    "origen": "JobsModule.java:242"
+    "origen": "JobsModule.java:243"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-sin-luckperms",
     "predeterminado": "<reset><red>No se pudo registrar el contrato. No se ha cobrado.",
-    "origen": "JobsModule.java:260"
+    "origen": "JobsModule.java:261"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-sin-saldo",
     "predeterminado": "<reset><red>No se pudo confirmar el pago.",
-    "origen": "JobsModule.java:280"
+    "origen": "JobsModule.java:281"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.prefijo-monedas",
     "predeterminado": "<reset><white>↾",
-    "origen": "JobsModule.java:373"
+    "origen": "JobsModule.java:374"
   },
   {
     "archivo": "trabajos/mensajes.yml",
@@ -9027,7 +9027,7 @@
     "archivo": "trabajos/mensajes.yml",
     "clave": "MiningProgression.requisito-contrato",
     "predeterminado": "<yellow>Necesitas Minería nivel {nivel} para firmar este contrato.",
-    "origen": "JobsModule.java:252"
+    "origen": "JobsModule.java:253"
   },
   {
     "archivo": "trabajos/mensajes.yml",
@@ -9123,19 +9123,19 @@
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.barra-bloqueada",
     "predeterminado": "<yellow>Resonancia · Desbloquea Minería {nivel}",
-    "origen": "MiningModule.java:136"
+    "origen": "MiningModule.java:149"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.barra-no-disponible",
     "predeterminado": "<red>Resonancia no disponible",
-    "origen": "MiningModule.java:132"
+    "origen": "MiningModule.java:145"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningModule.barra-supervivencia",
     "predeterminado": "<yellow>Resonancia · Solo en supervivencia",
-    "origen": "MiningModule.java:141"
+    "origen": "MiningModule.java:154"
   },
   {
     "archivo": "tesoros/mensajes.yml",
@@ -9495,43 +9495,43 @@
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-en-curso",
     "predeterminado": "<yellow>Tu contrato se está confirmando. Espera un momento.",
-    "origen": "JobsModule.java:220"
+    "origen": "JobsModule.java:221"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-no-disponible",
     "predeterminado": "<yellow>Este oficio no está disponible por ahora.",
-    "origen": "JobsModule.java:207"
+    "origen": "JobsModule.java:208"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-oficio-invalido",
     "predeterminado": "<red>Elige un oficio válido en Trabajos.",
-    "origen": "JobsModule.java:209"
+    "origen": "JobsModule.java:210"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-precio-no-disponible",
     "predeterminado": "<red>Este contrato no está disponible por ahora. No se ha cobrado.",
-    "origen": "JobsModule.java:218"
+    "origen": "JobsModule.java:219"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-rango-anterior",
     "predeterminado": "<yellow>Primero firma el contrato de rango <white>{rango}<yellow>.",
-    "origen": "JobsModule.java:215"
+    "origen": "JobsModule.java:216"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-rango-invalido",
     "predeterminado": "<red>Elige un rango válido en Trabajos.",
-    "origen": "JobsModule.java:211"
+    "origen": "JobsModule.java:212"
   },
   {
     "archivo": "trabajos/mensajes.yml",
     "clave": "JobsModule.contrato-ya-adquirido",
     "predeterminado": "<yellow>Ya tienes este rango o uno superior.",
-    "origen": "JobsModule.java:213"
+    "origen": "JobsModule.java:214"
   },
   {
     "archivo": "slayer/mensajes.yml",
@@ -9693,162 +9693,156 @@
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.gema-cantidad",
     "predeterminado": 20,
-    "origen": "MiningDiscoveryEffects.java:47"
+    "origen": "MiningDiscoveryEffects.java:32"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.gema-destello-cantidad",
     "predeterminado": 16,
-    "origen": "MiningDiscoveryEffects.java:50"
+    "origen": "MiningDiscoveryEffects.java:35"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.gema-radio",
     "predeterminado": 0.42,
-    "origen": "MiningDiscoveryEffects.java:48"
+    "origen": "MiningDiscoveryEffects.java:33"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.gema-radio",
     "predeterminado": 0.42,
-    "origen": "MiningDiscoveryEffects.java:51"
+    "origen": "MiningDiscoveryEffects.java:36"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.gema-tono",
     "predeterminado": 1.35,
-    "origen": "MiningDiscoveryEffects.java:58"
+    "origen": "MiningDiscoveryEffects.java:43"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.gema-volumen",
     "predeterminado": 0.75,
-    "origen": "MiningDiscoveryEffects.java:57"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.geoda-cantidad",
-    "predeterminado": 28,
-    "origen": "MiningDiscoveryEffects.java:35"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.geoda-destello-cantidad",
-    "predeterminado": 20,
-    "origen": "MiningDiscoveryEffects.java:38"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.geoda-radio",
-    "predeterminado": 0.6,
-    "origen": "MiningDiscoveryEffects.java:36"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.geoda-radio",
-    "predeterminado": 0.6,
-    "origen": "MiningDiscoveryEffects.java:39"
+    "origen": "MiningDiscoveryEffects.java:42"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.geoda-tono",
     "predeterminado": 1.25,
-    "origen": "MiningDiscoveryEffects.java:42"
+    "origen": "MiningDiscoveryEffects.java:27"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.geoda-volumen",
     "predeterminado": 0.85,
-    "origen": "MiningDiscoveryEffects.java:41"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.marcador-cantidad",
-    "predeterminado": 8,
     "origen": "MiningDiscoveryEffects.java:26"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.marcador-radio",
-    "predeterminado": 0.55,
-    "origen": "MiningDiscoveryEffects.java:27"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.marcador-radio",
-    "predeterminado": 0.55,
-    "origen": "MiningDiscoveryEffects.java:30"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.marcador-secundario-cantidad",
-    "predeterminado": 6,
-    "origen": "MiningDiscoveryEffects.java:29"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.particle-gema",
     "predeterminado": "END_ROD",
-    "origen": "MiningDiscoveryEffects.java:46"
+    "origen": "MiningDiscoveryEffects.java:31"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.particle-gema-destello",
     "predeterminado": "ENCHANT",
-    "origen": "MiningDiscoveryEffects.java:49"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.particle-geoda",
-    "predeterminado": "END_ROD",
     "origen": "MiningDiscoveryEffects.java:34"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.particle-geoda-destello",
-    "predeterminado": "ENCHANT",
-    "origen": "MiningDiscoveryEffects.java:37"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.particle-marcador",
-    "predeterminado": "END_ROD",
-    "origen": "MiningDiscoveryEffects.java:25"
-  },
-  {
-    "archivo": "resonancia/ajustes.yml",
-    "clave": "MiningDiscoveryEffects.particle-marcador-secundario",
-    "predeterminado": "ENCHANT",
-    "origen": "MiningDiscoveryEffects.java:28"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningDiscoveryEffects.sound-gema",
     "predeterminado": "BLOCK_AMETHYST_CLUSTER_BREAK",
-    "origen": "MiningDiscoveryEffects.java:56"
+    "origen": "MiningDiscoveryEffects.java:41"
   },
   {
     "archivo": "resonancia/ajustes.yml",
     "clave": "MiningModule.geoda-sonido",
     "predeterminado": "BLOCK_AMETHYST_BLOCK_CHIME",
-    "origen": "MiningDiscoveryEffects.java:40"
+    "origen": "MiningDiscoveryEffects.java:25"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "GeodeProgress.medidor",
     "predeterminado": "<aqua>✦ Geoda <white>{progreso}% <gray>· {menas} menas restantes",
-    "origen": "GeodeProgress.java:51"
+    "origen": "GeodeProgress.java:55"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "GeodeProgress.preparada",
-    "predeterminado": "<light_purple>✦ Geoda preparada <gray>· Sigue minando en una zona libre",
-    "origen": "GeodeProgress.java:47"
+    "predeterminado": "<light_purple>✦ Geoda preparada <gray>· Mina o agáchate y usa la llave en aire libre",
+    "origen": "GeodeProgress.java:51"
   },
   {
     "archivo": "resonancia/mensajes.yml",
     "clave": "MiningDiscoveryEffects.gema-obtenida",
     "predeterminado": "<light_purple>✦ <gray>Gema encontrada: <white>{gema}",
-    "origen": "MiningDiscoveryEffects.java:65"
+    "origen": "MiningDiscoveryEffects.java:50"
+  },
+  {
+    "archivo": "resonancia/mensajes.yml",
+    "clave": "MiningModule.geoda-sin-espacio",
+    "predeterminado": "<yellow>Busca un espacio de aire libre. Tu progreso se conserva.",
+    "origen": "MiningModule.java:357"
+  },
+  {
+    "archivo": "tesoros/ajustes.yml",
+    "clave": "MiningMastery.sound-mejora",
+    "predeterminado": "ENTITY_PLAYER_LEVELUP",
+    "origen": "MiningMastery.java:173"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.materiales",
+    "predeterminado": "<yellow>No tienes suficientes materiales.",
+    "origen": "MiningMastery.java:153"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.mejorada",
+    "predeterminado": "<green>✦ Maestría mejorada al rango {rango}.",
+    "origen": "MiningMastery.java:172"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.no-disponible",
+    "predeterminado": "<red>La mejora no está disponible. Inténtalo más tarde.",
+    "origen": "MiningMastery.java:141"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.no-disponible",
+    "predeterminado": "<red>La mejora no está disponible. Inténtalo más tarde.",
+    "origen": "MiningMastery.java:157"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.pago",
+    "predeterminado": "<yellow>No se pudo confirmar el pago.",
+    "origen": "MiningMastery.java:161"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.requiere-pico",
+    "predeterminado": "Sostén el pico correspondiente",
+    "origen": "MiningModule.java:577"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.requiere-pico",
+    "predeterminado": "Sostén el pico correspondiente",
+    "origen": "MiningModule.java:580"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.revision",
+    "predeterminado": "<red>Tu mejora necesita revisión. Avisa a administración.",
+    "origen": "MiningMastery.java:170"
+  },
+  {
+    "archivo": "tesoros/mensajes.yml",
+    "clave": "MiningMastery.sin-acceso",
+    "predeterminado": "Sin desbloquear",
+    "origen": "MiningModule.java:569"
   }
 ]

@@ -28,6 +28,10 @@ final class GeodeProgress {
         return next;
     }
 
+    long current(Player player) {
+        return GeodeProgressRules.stored(player.getPersistentDataContainer().getOrDefault(key,PersistentDataType.LONG,0L));
+    }
+
     void discovered(Player player, long progress) {
         player.getPersistentDataContainer().set(key, PersistentDataType.LONG,
                 GeodeProgressRules.afterDiscovery(progress));
@@ -45,7 +49,7 @@ final class GeodeProgress {
         if (current == GeodeProgressRules.TARGET) {
             bar.color(BossBar.Color.PURPLE);
             bar.name(Settings.message("resonancia", "GeodeProgress.preparada",
-                    "<light_purple>✦ Geoda preparada <gray>· Sigue minando en una zona libre"));
+                    "<light_purple>✦ Geoda preparada <gray>· Mina o agáchate y usa la llave en aire libre"));
         } else {
             bar.color(BossBar.Color.BLUE);
             bar.name(Settings.message("resonancia", "GeodeProgress.medidor",

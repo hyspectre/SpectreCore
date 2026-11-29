@@ -21,22 +21,7 @@ final class MiningDiscoveryEffects {
                 Math.clamp(speed, 0, 0.5));
     }
 
-    static void marker(Player player, Location point) {
-        burst(player, point, Settings.particle("resonancia", "MiningDiscoveryEffects.particle-marcador", Particle.END_ROD),
-                Settings.i("resonancia", "MiningDiscoveryEffects.marcador-cantidad", 8),
-                Settings.d("resonancia", "MiningDiscoveryEffects.marcador-radio", 0.55), 0);
-        burst(player, point, Settings.particle("resonancia", "MiningDiscoveryEffects.particle-marcador-secundario", Particle.ENCHANT),
-                Settings.i("resonancia", "MiningDiscoveryEffects.marcador-secundario-cantidad", 6),
-                Settings.d("resonancia", "MiningDiscoveryEffects.marcador-radio", 0.55), 0.02);
-    }
-
     static void geode(Player player, Location point) {
-        burst(player, point, Settings.particle("resonancia", "MiningDiscoveryEffects.particle-geoda", Particle.END_ROD),
-                Settings.i("resonancia", "MiningDiscoveryEffects.geoda-cantidad", 28),
-                Settings.d("resonancia", "MiningDiscoveryEffects.geoda-radio", 0.6), 0.07);
-        burst(player, point, Settings.particle("resonancia", "MiningDiscoveryEffects.particle-geoda-destello", Particle.ENCHANT),
-                Settings.i("resonancia", "MiningDiscoveryEffects.geoda-destello-cantidad", 20),
-                Settings.d("resonancia", "MiningDiscoveryEffects.geoda-radio", 0.6), 0.03);
         player.playSound(point, Settings.sound("resonancia", "MiningModule.geoda-sonido", Sound.BLOCK_AMETHYST_BLOCK_CHIME),
                 Settings.f("resonancia", "MiningDiscoveryEffects.geoda-volumen", 0.85f),
                 Settings.f("resonancia", "MiningDiscoveryEffects.geoda-tono", 1.25f));

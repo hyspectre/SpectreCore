@@ -68,3 +68,12 @@ MiningEncounters:
   duende: "<gold>✦ ¡Un Duende del Oro salió de las rocas!"
   prospector: "<light_purple>✦ ¡Has despertado a un Prospector Antiguo!"
   recompensa: "<green>✦ Hallazgo minero: <white>{cantidad} {nombre}"
+
+MiningMastery:
+  no-disponible: "<red>La mejora no está disponible. Inténtalo más tarde."
+  materiales: "<yellow>No tienes suficientes materiales."
+  pago: "<yellow>No se pudo confirmar el pago."
+  revision: "<red>Tu mejora necesita revisión. Avisa a administración."
+  mejorada: "<green>✦ Maestría mejorada al rango {rango}."
+  requiere-pico: "Sostén el pico correspondiente"
+  sin-acceso: "Sin desbloquear"

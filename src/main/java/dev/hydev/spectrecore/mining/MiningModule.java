@@ -41,6 +41,9 @@ public final class MiningModule implements Listener {
     private final MithrilToolModule mithrilTools;
     private final MiningLuck luck;
     private final MiningGems gems;
+    private final MiningMastery mastery;
+    private final GeodeModels geodeModels;
+    private final NamespacedKey resonanceFraction;
     private Listener forgeUpgrades;
     private final MiningEncounters encounters;
     private final StoneDrill drill;
@@ -75,7 +78,10 @@ public final class MiningModule implements Listener {
         progression = new MiningProgression(plugin);
         permissionSync = new MiningPermissionSync(plugin, progression);
         mithrilTools = new MithrilToolModule(plugin, placed);
-        gems = new MiningGems(plugin,mmo,progression,mithrilTools);
+        mastery = new MiningMastery(plugin,progression,this,mmo);
+        geodeModels = new GeodeModels(plugin,geodeRegions,this::openGeodeAt);
+        resonanceFraction = new NamespacedKey(plugin,"resonancia_fraccion");
+        gems = new MiningGems(plugin,mmo,progression,mithrilTools,mastery);
     }
     public void enable() {
         reload(); loadData();
@@ -88,6 +94,13 @@ public final class MiningModule implements Listener {
             Bukkit.getPluginManager().registerEvents(forgeUpgrades, plugin);
         }
         Bukkit.getPluginManager().registerEvents(gems,plugin);
+        Bukkit.getPluginManager().registerEvents(mastery,plugin);
+        Bukkit.getPluginManager().registerEvents(geodeModels,plugin);
+        var masteryCommand = dev.hydev.spectrecore.command.CommandRouter.of(plugin).get("maestriaminera");
+        masteryCommand.setExecutor((sender,cmd,label,args)->{
+            if(sender instanceof Player player && args.length==0)mastery.open(player);
+            return true;
+        });
         drill.enable();
         progression.enable();
         for (String name : List.of("resonancia", "debugresonancia", "nombreitem")) {
@@ -173,6 +186,8 @@ public final class MiningModule implements Listener {
         encounters.disable();
         if (forgeUpgrades != null) HandlerList.unregisterAll(forgeUpgrades);
         HandlerList.unregisterAll(gems);
+        HandlerList.unregisterAll(mastery); mastery.close();
+        HandlerList.unregisterAll(geodeModels); geodeModels.clear();
         gems.clear();
         mithrilTools.disable();
         HandlerList.unregisterAll(this); HandlerList.unregisterAll(placed); visuals.disable(); saveData();
@@ -183,6 +198,8 @@ public final class MiningModule implements Listener {
         if (mithrilTools != null) mithrilTools.reload();
         visuals.configure(config.getBoolean("visuales.activados", true), config.getInt("visuales.max-animaciones", 32));
         reported.clear();
+        if (mastery != null) mastery.close();
+        if (geodeModels != null) geodeModels.clear();
     }
     private State state(Player p) { return states.computeIfAbsent(p.getUniqueId(), id -> new State()); }
     private int maximum() { return Math.max(1, config.getInt("gemas.carga-maxima", 50)); }
@@ -233,40 +250,45 @@ public final class MiningModule implements Listener {
             default -> { return; }
         }
         if (!progression.meets(player, "arcana")) return;
-        long step = GeodeProgressRules.step(config.getDouble("geodas.avance-por-mena", 0.5),
-                miningBonus(plugin, player, "geode_chance"));
+        long step = geodeStep(player);
         if (step <= 0) return;
         long progress = geodeProgress.advance(player, step);
         int hudSeconds = config.getInt("geodas.medidor-segundos", 12);
         geodeProgress.show(player, progress, step, hudSeconds);
         if (progress < GeodeProgressRules.TARGET) return;
-        int duration = Math.clamp(config.getInt("geodas.duracion-minutos", 10), 1, 1440);
-        if (!geodeRewardAvailable("MATERIAL", "LLAVE_RESONANTE")) return;
-        for (String core : CORES) {
-            if (!geodeRewardAvailable("GEM_STONE", "GEMA_" + core + "_IV")) return;
-        }
-        for (var face : List.of(org.bukkit.block.BlockFace.DOWN, org.bukkit.block.BlockFace.NORTH,
-                org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.WEST, org.bukkit.block.BlockFace.EAST,
-                org.bukkit.block.BlockFace.UP)) {
-            Block anchor = ore.getRelative(face);
-            if (anchor.getY() < anchor.getWorld().getMinHeight() || anchor.getY() >= anchor.getWorld().getMaxHeight()
-                    || !anchor.getWorld().isChunkLoaded(anchor.getX() >> 4, anchor.getZ() >> 4)
-                    || !geodeRegions.canBuild(player, anchor)) continue;
-            if (anchor.getType() != Material.STONE && anchor.getType() != Material.DEEPSLATE) continue;
-            var key = marker(anchor);
-            var data = player.getPersistentDataContainer();
-            var type = org.bukkit.persistence.PersistentDataType.LONG_ARRAY;
-            long now = System.currentTimeMillis();
-            long[] previous = data.get(key, type);
-            if (previous != null && previous.length == 2 && previous[0] > now) continue;
-            data.set(key, type, new long[]{now + Duration.ofMinutes(duration).toMillis(), 0});
-            geodeProgress.discovered(player, progress);
-            geodeProgress.show(player, GeodeProgressRules.afterDiscovery(progress), step, hudSeconds);
-            MiningDiscoveryEffects.geode(player, anchor.getLocation().add(.5, .5, .5));
-            player.sendMessage(Settings.message("resonancia", "MiningModule.geoda-descubierta", "<light_purple>Geoda descubierta <gray>· {x}, {y}, {z} · Reservada para ti durante {minutos} min.",
-                    "x", anchor.getX(), "y", anchor.getY(), "z", anchor.getZ(), "minutos", duration));
-            return;
-        }
+        summonGeode(player,ore,progress,step);
+    }
+
+    private boolean summonGeode(Player player,Block ore,long progress,long step) {
+        if(!progression.meets(player,"arcana")||progress<GeodeProgressRules.TARGET)return false;
+        int hudSeconds=config.getInt("geodas.medidor-segundos",12);
+        if (!geodeRewardAvailable("MATERIAL", "LLAVE_RESONANTE")) return false;
+        for (String core : CORES)
+            if (!geodeRewardAvailable("GEM_STONE", "GEMA_" + core + "_IV")) return false;
+        var data=player.getPersistentDataContainer();
+        var type=org.bukkit.persistence.PersistentDataType.LONG_ARRAY;
+        long now=System.currentTimeMillis();
+        long active=data.getKeys().stream().filter(k->k.getNamespace().equals(geodeNamespace)&&k.getKey().startsWith("geoda/"))
+                .map(k->data.get(k,type)).filter(v->v!=null&&v.length==2&&v[0]>now).count();
+        if(active>=config.getInt("geodas.max-marcadores-visibles",8))return false;
+        Block anchor=geodeModels.findAir(player,ore,b->data.has(marker(b),type));
+        if(anchor==null)return false;
+        NamespacedKey key=marker(anchor);
+        int duration=config.getInt("geodas.duracion-minutos",10);
+        if(!geodeModels.show(player,key,anchor))return false;
+        data.set(key,type,new long[]{System.currentTimeMillis()+Duration.ofMinutes(duration).toMillis(),0});
+        geodeProgress.discovered(player,progress);
+        geodeProgress.show(player,GeodeProgressRules.afterDiscovery(progress),step,hudSeconds);
+        MiningDiscoveryEffects.geode(player,anchor.getLocation().add(.5,.5,.5));
+        player.sendMessage(Settings.message("resonancia", "MiningModule.geoda-descubierta", "<light_purple>Geoda descubierta <gray>· {x}, {y}, {z} · Reservada para ti durante {minutos} min.",
+                "x",anchor.getX(),"y",anchor.getY(),"z",anchor.getZ(),"minutos",duration));
+        return true;
+    }
+
+    private long geodeStep(Player player) {
+        return GeodeProgressRules.step(config.getDouble("geodas.avance-por-mena",0.5)
+                * MiningMasteryRules.multiplier(mastery.bonus(player,MiningMastery.Branch.GEODAS)),
+                miningBonus(plugin,player,"geode_chance"));
     }
 
     private boolean geodeRewardAvailable(String type, String id) {
@@ -279,29 +301,42 @@ public final class MiningModule implements Listener {
 
     private void showGeodes(Player player) {
         var data = player.getPersistentDataContainer();
+        var keys=data.getKeys().stream().filter(k->k.getNamespace().equals(geodeNamespace)&&k.getKey().startsWith("geoda/")).toList();
+        if(keys.isEmpty()||player.getGameMode()!=GameMode.SURVIVAL || !progression.meets(player,"arcana")) {
+            geodeModels.retain(player,Set.of());return;
+        }
         var type = org.bukkit.persistence.PersistentDataType.LONG_ARRAY;
         long now = System.currentTimeMillis();
         int shown = 0;
-        for (NamespacedKey key : data.getKeys()) {
-            if (!key.getNamespace().equals(geodeNamespace) || !key.getKey().startsWith("geoda/")) continue;
+        Set<NamespacedKey> visible=new HashSet<>();
+        for (NamespacedKey key : keys) {
             long[] state = data.get(key, type);
-            if (state == null || state.length != 2 || state[0] <= now) {
-                data.remove(key);
-                continue;
-            }
+            if (state == null || state.length != 2 || state[0] <= now) { data.remove(key); continue; }
             String[] parts = key.getKey().split("/");
             if (parts.length != 5 || !parts[1].equals(player.getWorld().getUID().toString())) continue;
             Location point;
             try { point = new Location(player.getWorld(), Integer.parseInt(parts[2]) + 0.5,
                     Integer.parseInt(parts[3]) + 0.5, Integer.parseInt(parts[4]) + 0.5); }
-            catch (NumberFormatException malformed) { data.remove(key); continue; }
+            catch (NumberFormatException malformed) { continue; }
             int range = config.getInt("geodas.distancia-marcador", 32);
-            if (shown < config.getInt("geodas.max-marcadores-visibles", 8)
-                    && point.distanceSquared(player.getLocation()) <= range * range) {
-                MiningDiscoveryEffects.marker(player, point);
-                shown++;
+            if (shown >= config.getInt("geodas.max-marcadores-visibles", 8)
+                    || point.distanceSquared(player.getLocation()) > range * range
+                    || !point.getWorld().isChunkLoaded(point.getBlockX()>>4,point.getBlockZ()>>4)
+                    || point.getBlockY()<point.getWorld().getMinHeight()||point.getBlockY()>=point.getWorld().getMaxHeight())continue;
+            Block anchor=point.getBlock();
+            // Legacy rock anchors (or newly obstructed air) migrate without losing deadline or selection.
+            NamespacedKey current=key;
+            if(!anchor.getType().isAir()) {
+                if(point.distanceSquared(player.getLocation())>25)continue;
+                anchor=geodeModels.findAir(player,anchor,b->data.has(marker(b),type));
+                if(anchor==null)continue;
+                current=marker(anchor);
+                if(!geodeModels.show(player,current,anchor))continue;
+                data.set(current,type,state);data.remove(key);
             }
+            if(geodeModels.show(player,current,anchor)){visible.add(current);shown++;}
         }
+        geodeModels.retain(player,visible);
     }
 
     @EventHandler
@@ -313,26 +348,34 @@ public final class MiningModule implements Listener {
         if (action == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK && event.isCancelled()) return;
         var player = event.getPlayer();
         if (player.getGameMode() != GameMode.SURVIVAL) return;
+        if(action==org.bukkit.event.block.Action.RIGHT_CLICK_AIR && player.isSneaking()
+                && geodeProgress.current(player)>=GeodeProgressRules.TARGET
+                && "MATERIAL".equals(mmo.type(player.getInventory().getItemInMainHand()))
+                && "LLAVE_RESONANTE".equals(mmo.id(player.getInventory().getItemInMainHand()))) {
+            event.setCancelled(true);
+            if(!summonGeode(player,player.getLocation().getBlock(),GeodeProgressRules.TARGET,geodeStep(player)))
+                player.sendMessage(Settings.message("resonancia","MiningModule.geoda-sin-espacio","<yellow>Busca un espacio de aire libre. Tu progreso se conserva."));
+            return;
+        }
         var data = player.getPersistentDataContainer();
         var type = org.bukkit.persistence.PersistentDataType.LONG_ARRAY;
         var block = event.getClickedBlock();
         NamespacedKey key = block == null ? null : marker(block);
         long[] state = key == null ? null : data.get(key, type);
-        if (state == null) {
-            var heldKey = player.getInventory().getItemInMainHand();
-            if (!"LLAVE_RESONANTE".equals(mmo.id(heldKey)) || !"MATERIAL".equals(mmo.type(heldKey))) return;
-            // The private marker can still be pointed at after its backing rock is mined.
-            var ray = new org.bukkit.util.BlockIterator(player, 5);
-            while (ray.hasNext()) {
-                var point = ray.next();
-                key = marker(point);
-                state = data.get(key, type);
-                if (state != null) { block = point; break; }
-                if (!point.isPassable()) break;
-            }
-        }
+        if(state==null||block==null||block.getType().isAir())return;
+        event.setCancelled(true);
+        openGeodeAt(player,block);
+    }
+
+    private void openGeodeAt(Player player,Block block) {
+        if(player.getGameMode()!=GameMode.SURVIVAL || block.getWorld()!=player.getWorld()
+                || block.getLocation().add(.5,.5,.5).distanceSquared(player.getEyeLocation())>25)return;
+        var data=player.getPersistentDataContainer();
+        var type=org.bukkit.persistence.PersistentDataType.LONG_ARRAY;
+        NamespacedKey key=marker(block);
+        long[] state=data.get(key,type);
         if (state == null || state.length != 2) return;
-        if (state[0] <= System.currentTimeMillis()) { data.remove(key); return; }
+        if (state[0] <= System.currentTimeMillis()) { data.remove(key); geodeModels.remove(player,key); return; }
         if (state[1] < 0 || state[1] > CORES.size()) return;
         if (!progression.meets(player, "arcana")) {
             player.sendMessage(Settings.message("resonancia", "MiningModule.geoda-requisito", "<red>Necesitas Resonancia Arcana para abrir geodas."));
@@ -347,7 +390,6 @@ public final class MiningModule implements Listener {
             player.sendMessage(Settings.message("resonancia", "MiningModule.geoda-sellada", "<gray>Geoda sellada · Usa una Llave Resonante"));
             return;
         }
-        event.setCancelled(true);
         int index = (int) state[1];
         if (player.isSneaking() || index == 0) {
             index = index % CORES.size() + 1;
@@ -397,6 +439,7 @@ public final class MiningModule implements Listener {
         }
         inventory.setStorageContents(next);
         data.remove(key);
+        geodeModels.remove(player,key);
         MiningDiscoveryEffects.gemReward(player, block.getLocation().add(.5, .5, .5));
         player.sendMessage(Settings.message("resonancia", "MiningModule.geoda-abierta", "<green>✦ Geoda abierta: <white>{gema} IV", "gema", CORE_NAMES.get(index - 1)));
     }
@@ -450,7 +493,12 @@ public final class MiningModule implements Listener {
             return;
         }
         int extra = ThreadLocalRandom.current().nextDouble(100) < miningBonus(plugin, player, "resonance_extra") ? 1 : 0;
-        state.charge = Math.min(maximum(), state.charge + extra + Settings.module("resonancia/config.yml").getInt("reglas.carga-por-tier.tier"+tier)); dirty = true;
+        var data=player.getPersistentDataContainer();
+        var type=org.bukkit.persistence.PersistentDataType.INTEGER;
+        long charge=MiningMasteryRules.charge(Settings.module("resonancia/config.yml").getInt("reglas.carga-por-tier.tier"+tier),
+                mastery.bonus(player,MiningMastery.Branch.PERDIDO),data.getOrDefault(resonanceFraction,type,0));
+        state.charge=(int)Math.min(maximum(),state.charge+extra+charge/100);
+        data.set(resonanceFraction,type,state.charge>=maximum()?0:(int)(charge%100));dirty=true;
         if (state.charge >= maximum()) {
             state.activeUntil = System.currentTimeMillis() + window() * 1000L;
             boolean nativeToast = ((dev.hydev.spectrecore.SpectreCorePlugin) plugin).toasts() != null
@@ -462,15 +510,11 @@ public final class MiningModule implements Listener {
         }
     }
     private void treasure(Player player, Block block, int tier, int veta) {
-        if (!treasureCooldown.ready(player.getUniqueId())) return;
         // Mitrilo is exclusive with regular mining treasures for this block.
         // No new world blocks, background scanning or extra cooldown ledgers.
         if (mithril(player, block, tier, veta)) return;
         if (!progression.meets(player,"paladio")) return;
-        double chance = MiningLuckRules.chance(
-                config.getDouble("probabilidades.mineria.tier" + tier, 0), luck.stat(player),
-                config.getDouble("suerte.hallazgos.incremento-relativo-por-punto", 1.5),
-                config.getDouble("suerte.hallazgos.multiplicador-maximo", 2.0));
+        double chance = paladioChance(player,tier);
         if (ThreadLocalRandom.current().nextDouble(100) >= chance) return;
         String type = config.getString("tesoros.tipo", "MATERIAL"), id = config.getString("tesoros.id", "PALADIO");
         int min = Math.max(1, Math.min(64, config.getInt("tesoros.cantidad-minima", 2)));
@@ -483,21 +527,26 @@ public final class MiningModule implements Listener {
         ItemStack reward = mmo.build(type, id, quantity);
         if (reward == null) { missing(player, type, id); return; }
         deliver(player, reward);
-        treasureCooldown.awarded(player.getUniqueId());
-        dirty = true;
         if(config.getBoolean("visuales-tesoros.activados",true)) visuals.treasure(block.getLocation().add(.5, .5, .5), block.getType(), tier);
         player.playSound(player.getLocation(), Settings.sound("tesoros", "MiningModule.sound-013", Sound.ENTITY_EXPERIENCE_ORB_PICKUP),Settings.f("tesoros", "MiningModule.playsound-008-arg2", 1),Settings.f("tesoros", "MiningModule.playsound-009-arg3", 1.5f));
         player.showTitle(Title.title(Settings.component(Settings.text("tesoros", "MiningModule.mensaje-014", "¡TESORO ENCONTRADO!"), Settings.color("tesoros", "MiningModule.color-014", NamedTextColor.GOLD)), Settings.component(Settings.text("tesoros", "MiningModule.mensaje-015", "✦ {reward-getamount} minerales raros", "reward-getamount", reward.getAmount()), Settings.color("tesoros", "MiningModule.color-015", NamedTextColor.YELLOW)), Title.Times.times(Duration.ofMillis(Settings.i("tesoros", "MiningModule.ofmillis-010-arg0", 150)), Duration.ofSeconds(Settings.i("tesoros", "MiningModule.ofseconds-011-arg0", 2)), Duration.ofMillis(Settings.i("tesoros", "MiningModule.ofmillis-012-arg0", 350)))));
         player.sendMessage(Settings.message("tesoros", "MiningModule.mensaje-016", "§f↹ §e¡Obtuviste un mineral raro!"));
     }
-    private boolean mithril(Player player, Block block, int tier, int veta) {
-        if (tier < 2 || !progression.meets(player,"mitrilo")) return false;
-        boolean experienced = player.hasPermission("trabajo.minero.experimentado")
-                || player.hasPermission("trabajo.minero.profesional");
-        if (!experienced) return false;
-        int required = config.getInt("mitrilo.rango-minimo", 2);
-        int rank = player.hasPermission("trabajo.minero.profesional") ? 3 : 2;
-        if (required > rank) return false;
+    boolean mithrilContract(Player player) {
+        int rank=player.hasPermission("trabajo.minero.profesional")?3:
+                player.hasPermission("trabajo.minero.experimentado")?2:0;
+        return rank>=config.getInt("mitrilo.rango-minimo",2);
+    }
+    private double paladioChance(Player player,int tier) {
+        if(!progression.meets(player,"paladio"))return 0;
+        return MiningLuckRules.chance(MiningMasteryRules.chance(config.getDouble("probabilidades.mineria.tier"+tier,0),
+                mastery.bonus(player,MiningMastery.Branch.PALADIO)),luck.stat(player),
+                config.getDouble("suerte.hallazgos.incremento-relativo-por-punto",1.5),
+                config.getDouble("suerte.hallazgos.multiplicador-maximo",2.0));
+    }
+    private double mithrilChance(Player player, int tier, int veta) {
+        if (tier < 2 || !progression.meets(player,"mitrilo")) return 0;
+        if (!mithrilContract(player)) return 0;
         double chance = config.getDouble("mitrilo.probabilidades.tier" + tier, 0);
         // Exact MMOItems TOOL IDs only: ordinary renamed pickaxes receive no bonus.
         ItemStack pickaxe = player.getInventory().getItemInMainHand();
@@ -510,9 +559,30 @@ public final class MiningModule implements Listener {
                 chance *= factor.doubleValue();
         }
         chance *= 1 + veta * .10;
+        chance = MiningMasteryRules.chance(chance,mastery.bonus(player,MiningMastery.Branch.MITRILO));
         chance = MiningLuckRules.chance(Math.min(100.0, chance), luck.stat(player),
                 config.getDouble("suerte.hallazgos.incremento-relativo-por-punto", 1.5),
                 config.getDouble("suerte.hallazgos.multiplicador-maximo", 2.0));
+        return chance;
+    }
+    String masteryPreview(Player p,MiningMastery.Branch b) {
+        if(!progression.meets(p,b.milestone))return Settings.text("tesoros","MiningMastery.sin-acceso","Sin desbloquear");
+        int veta=gems.veta(p);
+        return switch(b) {
+            case PALADIO -> String.format(Locale.ROOT,"T1 %.2f%% · T2 %.2f%% · T3 %.2f%%",
+                    paladioChance(p,1),paladioChance(p,2)*(1-mithrilChance(p,2,veta)/100),
+                    paladioChance(p,3)*(1-mithrilChance(p,3,veta)/100));
+            case MITRILO -> String.format(Locale.ROOT,"T2 %.2f%% · T3 %.2f%%",mithrilChance(p,2,veta),mithrilChance(p,3,veta));
+            case GEMAS -> gems.eligible(p)?String.format(Locale.ROOT,"%.2f%%",gems.chance(p)):
+                    Settings.text("tesoros","MiningMastery.requiere-pico","Sostén el pico correspondiente");
+            case PERDIDO -> tool(p.getInventory().getItemInMainHand())?String.format(Locale.ROOT,"×%.2f",
+                    MiningMasteryRules.multiplier(mastery.bonus(p,b))):
+                    Settings.text("tesoros","MiningMastery.requiere-pico","Sostén el pico correspondiente");
+            case GEODAS -> String.format(Locale.ROOT,"+%.2f%% / mena",geodeStep(p)/1_000_000.0);
+        };
+    }
+    private boolean mithril(Player player, Block block, int tier, int veta) {
+        double chance=mithrilChance(player,tier,veta);
         if (chance <= 0 || ThreadLocalRandom.current().nextDouble(100) >= chance) return false;
         String type = config.getString("mitrilo.tipo", "MATERIAL");
         String id = config.getString("mitrilo.id", "MITRILO");
@@ -527,8 +597,6 @@ public final class MiningModule implements Listener {
         ItemStack reward = mmo.build(type, id, quantity);
         if (reward == null) { missing(player, type, id); return false; }
         deliver(player, reward);
-        treasureCooldown.awarded(player.getUniqueId());
-        dirty = true;
         if (config.getBoolean("visuales-tesoros.activados", true))
             visuals.treasure(block.getLocation().add(.5, .5, .5), block.getType(), tier);
         player.sendMessage(Settings.message("tesoros", "MiningModule.mitrilo",
@@ -610,7 +678,7 @@ public final class MiningModule implements Listener {
         }
         return true;
     }
-    @EventHandler public void quit(PlayerQuitEvent event) { gems.quit(event.getPlayer().getUniqueId()); hideBar(event.getPlayer()); geodeProgress.hide(event.getPlayer()); if (dirty) saveData(); }
+    @EventHandler public void quit(PlayerQuitEvent event) { gems.quit(event.getPlayer().getUniqueId()); hideBar(event.getPlayer()); geodeProgress.hide(event.getPlayer()); geodeModels.retain(event.getPlayer(),Set.of()); if (dirty) saveData(); }
     private void loadData() {
         storageHealthy = false;
         File file = new File(plugin.getDataFolder(), "mining-data.yml");

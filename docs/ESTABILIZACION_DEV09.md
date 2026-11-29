@@ -65,3 +65,10 @@ regiones y disponibilidad de recompensas antes de reiniciar el medidor.
 La prueba de reglas `GeodeProgressSmoke` cubre umbral, Lupa, resto y reintento;
 la prueba del cliente, permisos, partículas y conservación tras relog
 permanece pendiente en Paper.
+
+### Maestría Minera y geodas 3D (29/11/2026)
+
+- Cinco mejoras PDC por jugador, rangos I–V; compra verificada y registrada en el diario de Trabajos. El Pico Perdido recibe carga relativa con resto fraccional, no cambio en la calidad de gemas. Geodas conservan su avance y Lupa de Espato; gemas de Mitrilo tienen probabilidad YAML.
+- Se incrementan únicamente las probabilidades base antiguas exactas al migrar una configuración sin Maestría; se respalda en `backups/maestria-minera-v1/`. Se elimina la recarga compartida para el hallazgo de Paladio y Mitrilo; permanece la exclusividad por mena y las restricciones de nivel, contrato y menas naturales.
+- La geoda ya no usa marcadores de partículas. Modelo privado de bloques Display y una Interaction, configurable, acotado, sin reemplazar terreno. Busca aire visible en radio 4; si no hay sitio o cupo conserva 100 %; agacharse y usar la llave en aire permite reintentar sin otra mena. El modelo se retira al abrir, expirar, salir de rango, desconectarse o recargar; los anclajes PDC retienen fecha de expiración y selección, y los antiguos en roca se reubican al acercarse. Las partículas de gemas siguen siendo feedback de recompensa.
+- NPC: configurar la acción como jugador `/spectrecore mineria maestria`. No requiere nuevos MMOItems. Prueba ingame pendiente: túneles estrechos, regiones, geoda privada, compra con fondos/materiales, rango V, relog, abrir con llave y Diamante Loco III. En una compra ambigua revisar inventario, rango y saldo antes de usar `/spectrecore trabajos resolver <uuid>`.

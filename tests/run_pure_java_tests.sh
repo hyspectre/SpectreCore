@@ -27,6 +27,8 @@ javac -encoding UTF-8 -d "$TMP" \
   "$ROOT/src/main/java/dev/hydev/spectrecore/mining/MithrilRules.java" \
   "$ROOT/src/main/java/dev/hydev/spectrecore/mining/MiningLuckRules.java" \
   "$ROOT/tests/MiningLuckSmoke.java" \
+  "$ROOT/src/main/java/dev/hydev/spectrecore/mining/MiningMasteryRules.java" \
+  "$ROOT/tests/MiningMasterySmoke.java" \
   "$ROOT/src/main/java/dev/hydev/spectrecore/mining/GeodeProgressRules.java" \
   "$ROOT/tests/GeodeProgressSmoke.java" \
   "$ROOT/src/main/java/dev/hydev/spectrecore/mining/AmethystResonanceRules.java" \
@@ -43,4 +45,4 @@ javac -encoding UTF-8 -d "$TMP" \
   "$ROOT/tests/CooldownsSmoke.java" \
   "$ROOT/tests/CookingTimingSmoke.java" \
   "$ROOT/tests/CookingBatchSmoke.java"
-for cls in GeodeProgressSmoke MiningLuckSmoke MinerWorkshopSmoke AmethystResonanceSmoke MithrilRulesSmoke SupplyOrderRulesSmoke CollectionMilestonesSmoke RelicarioRulesSmoke PresentationMigrationsSmoke DiagnosticsSmoke TexturePayloadSmoke AtomicFileStoreSmoke CombatRulesSmoke AsterionComboSmoke SlayerContractSmoke JobsContractSmoke CooldownsSmoke CookingTimingSmoke CookingToolsSmoke CookingBatchSmoke; do java -ea -cp "$TMP" "$cls"; done
+for cls in MiningMasterySmoke GeodeProgressSmoke MiningLuckSmoke MinerWorkshopSmoke AmethystResonanceSmoke MithrilRulesSmoke SupplyOrderRulesSmoke CollectionMilestonesSmoke RelicarioRulesSmoke PresentationMigrationsSmoke DiagnosticsSmoke TexturePayloadSmoke AtomicFileStoreSmoke CombatRulesSmoke AsterionComboSmoke SlayerContractSmoke JobsContractSmoke CooldownsSmoke CookingTimingSmoke CookingToolsSmoke CookingBatchSmoke; do java -ea -cp "$TMP" "$cls"; done

@@ -17,7 +17,7 @@ assert (resource["tipo"], resource["id"]) == ("MATERIAL","MITRILO")
 assert (order["tipo"],order["id"]) == ("MATERIAL","MITRILO")
 assert resource["cantidad-minima"] == 1 and resource["cantidad-maxima"] == 2
 assert resource["rango-minimo"] == 2
-assert resource["probabilidades"] == {"tier2": 1.0, "tier3": 2.0}
+assert resource["probabilidades"] == {"tier2": 3.0, "tier3": 5.0}
 assert resource["herramientas"]["tipo"] == "TOOL"
 assert resource["herramientas"]["bonificaciones"] == {
     "PICO_MITRILO": 1.25, "PICO_MITRILO_TEMPLADO": 1.60
@@ -65,7 +65,7 @@ assert "{recompensa}" in " ".join(gui["items"]["pedido-mitrilo"]["lore"])
 mining_code = (res.parent/"java/dev/hydev/spectrecore/mining/MiningModule.java").read_text(encoding="utf8")
 order_code = (res.parent/"java/dev/hydev/spectrecore/systems/SupplyOrders.java").read_text(encoding="utf8")
 assert "private boolean mithril(" in mining_code
-assert "treasureCooldown.awarded" in mining_code and "mmo.build(type, id" in mining_code
+assert "treasureCooldown.awarded" not in mining_code and "treasureCooldown.ready" not in mining_code and "mmo.build(type, id" in mining_code
 assert "journal.begin(" in order_code and "setStorageContents(next)" in order_code
 assert order_code.index("journal.begin(") < order_code.index("setStorageContents(next)") < order_code.index("economy.deposit(")
 assert "journal.finish(token)" in order_code and "SupplyOrderRules.allocation" in order_code

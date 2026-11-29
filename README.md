@@ -65,7 +65,9 @@ AuraSkills es la fuente de experiencia, nivel, Luck y menú de progresión. Por 
 | 22 | Resonancia arcana, Pico de Amatista y geodas |
 | 25 | Ingeniería y prospección: Linterna y Barrena de Mitrilo |
 
-**Geodas resonantes:** desde nivel 22, las menas naturales de diamante, esmeralda y redstone acumulan progreso persistente. El medidor muestra el avance y las menas restantes; a 100 % la siguiente ubicación apta revela una geoda privada. Por defecto son 200 menas (Lupa de Espato: +30 % de avance). El progreso no se pierde si falta una ubicación segura o un recurso configurado. Abre la geoda con la Llave Resonante para seleccionar y obtener una gema IV.
+**Geodas resonantes:** desde nivel 22, las menas naturales de diamante, esmeralda y redstone acumulan progreso persistente. Al 100 %, aparece un modelo privado de Display Entities en aire visible cercano al jugador, que no altera bloques. Si no hay lugar seguro o capacidad, conserva el medidor y reintenta al minar o al agacharse y usar la llave en aire libre. La Llave Resonante permite seleccionar y abrir el núcleo (clic inicial o agachado para cambiar; clic de pie para confirmar). Por defecto 200 menas, 100 con Maestría V, antes de la Lupa de Espato.
+
+**Maestría Minera:** `/spectrecore mineria maestria` (acción de NPC como jugador). Cinco ramas persistentes de cinco rangos, desbloqueadas con los hitos 6/15/18/18/22. Las compras usan monedas y minerales hechizados existentes; las probabilidades reales se calculan con el pico sostenido, Luck, gemas y requisitos vigentes. Precios, bonificaciones, iconos y modelo en `modules/tesoros/mineria.yml`. Paladio 1,25/2/3 % y Mitrilo 3/5 % base; sin recarga compartida para estos dos minerales. Los demás tesoros mantienen su recarga.
 
 No reemplaces los IDs de ítems preexistentes, ni mezcles las antiguas recetas y paquetes mineros sin verificar el catálogo efectivo.
 
