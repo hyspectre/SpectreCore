@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,6 +25,7 @@ public final class ClaimJournal {
     private static final int MAX_CLAIMS = 512;
     private final Path file;
     private final Map<UUID, Claim> claims = new LinkedHashMap<>();
+    private final Map<String, Integer> stationClaims = new HashMap<>();
     private boolean ready;
 
     public ClaimJournal(Path file) { this.file = file; }
@@ -59,6 +61,8 @@ public final class ClaimJournal {
             }
             claims.clear();
             claims.putAll(loaded);
+            stationClaims.clear();
+            loaded.values().forEach(this::indexAdd);
             ready = true; return true;
         } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
             return false;
@@ -72,7 +76,13 @@ public final class ClaimJournal {
     public int count() { return claims.size(); }
     public List<Claim> unresolved() { return List.copyOf(claims.values()); }
     public boolean blocked(String station) {
-        return !ready || claims.values().stream().anyMatch(claim -> claim.station().equals(station));
+        return !ready || stationClaims.containsKey(station);
+    }
+    private void indexAdd(Claim claim) { stationClaims.merge(claim.station(), 1, Integer::sum); }
+    private void indexRemove(Claim claim) {
+        Integer count = stationClaims.get(claim.station());
+        if (count == null || count <= 1) stationClaims.remove(claim.station());
+        else stationClaims.put(claim.station(), count - 1);
     }
     /** Must run on the server thread. The caller must not mutate or grant until a token is returned. */
     public UUID begin(String station, UUID player, String operation, String subject, int count) {
@@ -84,9 +94,11 @@ public final class ClaimJournal {
         if (count < 1 || count > 1024) throw new IllegalArgumentException("Transaction count must be between 1 and 1024");
         if (!ready || blocked(safeStation) || claims.size() >= MAX_CLAIMS) return null;
         UUID id = UUID.randomUUID();
-        claims.put(id, new Claim(id, safeStation, player, safeOperation, safeSubject,
-            count, Instant.now().toEpochMilli()));
-        if (!persist()) { claims.remove(id); ready = false; return null; }
+        Claim claim = new Claim(id, safeStation, player, safeOperation, safeSubject,
+            count, Instant.now().toEpochMilli());
+        claims.put(id, claim);
+        indexAdd(claim);
+        if (!persist()) { claims.remove(id); indexRemove(claim); ready = false; return null; }
         return id;
     }
     /** Completion removes a durable quarantine only AFTER Minecraft and state writes have succeeded. */
@@ -96,8 +108,11 @@ public final class ClaimJournal {
     private boolean remove(UUID token) {
         if (!ready || !claims.containsKey(token)) return false;
         Claim previous = claims.remove(token);
+        indexRemove(previous);
         if (persist()) return true;
-        claims.put(token, previous); ready = false;
+        claims.put(token, previous);
+        indexAdd(previous);
+        ready = false;
         return false;
     }
     private boolean persist() {
