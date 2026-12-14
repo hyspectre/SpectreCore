@@ -487,9 +487,10 @@ public final class SpectreCorePlugin extends JavaPlugin implements Listener, Tab
                     activities == null ? "inactivos" : activities.pendingChestCount() + " pendientes, " + activities.ambiguousChestCount() + " ambiguos, storage=" + activities.storageReady())));
             sender.sendMessage(Settings.component(Settings.text("nucleo", "Diagnostico.modelos", "<gray>Modelos: {estado}</gray>", "estado",
                     displayModels == null ? "inactivos" : displayModels.placedCount() + " colocados, " + displayModels.liveCount() + " activos, storage=" + displayModels.storageReady())));
-            for (var metric : diagnostics.snapshot()) sender.sendMessage(Settings.component(Settings.text("nucleo", "Diagnostico.metrica", "<gray>{metrica}: eventos={eventos}, fallos={fallos}, promedio={promedio}ms</gray>",
+            for (var metric : diagnostics.snapshot()) sender.sendMessage(Settings.component(Settings.text("nucleo", "Diagnostico.metrica", "<gray>{metrica}: eventos={eventos}, fallos={fallos}, promedio={promedio}ms, máximo={maximo}ms</gray>",
                     "metrica", metric.metric(), "eventos", metric.events(), "fallos", metric.failures(),
-                    "promedio", String.format(java.util.Locale.ROOT, "%.3f", metric.averageMs()))));
+                    "promedio", String.format(java.util.Locale.ROOT, "%.3f", metric.averageMs()),
+                    "maximo", String.format(java.util.Locale.ROOT, "%.3f", metric.maxElapsedNanos() / 1_000_000.0))));
             return true;
         }
         if (sub.equals("modelo")) {
