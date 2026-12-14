@@ -83,7 +83,7 @@ Modelos.entrada: "<gray>{model} · {id}</gray>"
 Diagnostico.cocina: "<gray>Cocina: {estado}</gray>"
 Diagnostico.cofres: "<gray>Cofres: {estado}</gray>"
 Diagnostico.modelos: "<gray>Modelos: {estado}</gray>"
-Diagnostico.metrica: "<gray>{metrica}: eventos={eventos}, fallos={fallos}, promedio={promedio}ms</gray>"
+Diagnostico.metrica: "<gray>{metrica}: eventos={eventos}, fallos={fallos}, promedio={promedio}ms, máximo={maximo}ms</gray>"
 
 # Control administrativo de toasts nativos
 ToastService.permiso: "<reset><red>Sin permiso."
