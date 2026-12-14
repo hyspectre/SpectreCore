@@ -1132,13 +1132,27 @@ public final class CookingModule implements Listener, CommandExecutor, TabComple
     private void animateStations() {
         if (!getConfig().getBoolean("cooking.visuals.enabled", true)) return;
         animationFrame++;
+
+        // Snapshot player positions once per animation pass instead of asking each
+        // station's world for its player collection and re-reading every location.
+        Map<UUID, List<Location>> playersByWorld = new HashMap<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            playersByWorld.computeIfAbsent(player.getWorld().getUID(), ignored -> new ArrayList<>())
+                    .add(player.getLocation());
+        }
+        double radius = Math.max(3., getConfig().getDouble("cooking.visuals.particle-radius", 12.));
+        double radiusSquared = radius * radius;
+        boolean animatedLiquid = getConfig().getBoolean("cooking.visuals.animated-liquid", true);
+        boolean visibleIngredients = getConfig().getBoolean("cooking.visuals.visible-ingredients", true);
+
         for (Station station : stations.values()) {
             if (!chunkLoaded(station.blockLocation)) continue;
             World world = station.blockLocation.getWorld();
+            List<Location> playerLocations = playersByWorld.get(world.getUID());
+            if (playerLocations == null || playerLocations.isEmpty()) continue;
             Location center = station.blockLocation.clone().add(Settings.d("cocina", "CookingModule.geometria-149", .5), 1, Settings.d("cocina", "CookingModule.geometria-150", .5));
-            double radius = Math.max(3., getConfig().getDouble("cooking.visuals.particle-radius", 12.));
-            if (world.getPlayers().stream().noneMatch(p -> p.getLocation().distanceSquared(center) < radius * radius)) continue;
-            if (getConfig().getBoolean("cooking.visuals.animated-liquid", true)) {
+            if (playerLocations.stream().noneMatch(location -> location.distanceSquared(center) < radiusSquared)) continue;
+            if (animatedLiquid) {
                 UUID uuid = liquidDisplays.get(key(station.blockLocation));
                 Entity e = uuid == null ? null : Bukkit.getEntity(uuid);
                 if (e instanceof BlockDisplay liquid) {
@@ -1147,7 +1161,7 @@ public final class CookingModule implements Listener, CommandExecutor, TabComple
                     liquid.setTransformation(transform(Settings.f("cocina", "CookingModule.geometria-153", .17f), liquidHeight(station) + bob, Settings.f("cocina", "CookingModule.geometria-154", .17f), Settings.f("cocina", "CookingModule.geometria-155", .66f), Settings.f("cocina", "CookingModule.geometria-156", .018f), Settings.f("cocina", "CookingModule.geometria-157", .66f)));
                 }
             }
-            if (!getConfig().getBoolean("cooking.visuals.visible-ingredients", true)) continue;
+            if (!visibleIngredients) continue;
             Map<Integer, UUID> icons = ingredientDisplays.getOrDefault(key(station.blockLocation), Map.of());
             int total = Math.max(1, icons.size());
             for (Map.Entry<Integer, UUID> entry : icons.entrySet()) {
