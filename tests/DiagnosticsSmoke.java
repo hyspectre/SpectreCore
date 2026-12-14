@@ -20,6 +20,9 @@ public final class DiagnosticsSmoke {
                 : "peak latency must be measured and cannot exceed accumulated latency";
         for (int i = 0; i < 100; i++) d.record("module." + i, d.start(), true);
         assert d.snapshot().size() <= 64 : "metric cardinality must be capped";
+        java.util.stream.IntStream.range(0, 512).parallel()
+                .forEach(i -> d.record("parallel." + i, d.start(), true));
+        assert d.snapshot().size() <= 64 : "metric cardinality must remain capped under concurrency";
         d.enabled(false);
         int count = d.snapshot().size();
         d.record("added.disabled", d.start(), true);
