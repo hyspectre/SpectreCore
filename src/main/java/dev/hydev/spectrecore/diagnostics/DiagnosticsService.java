@@ -31,10 +31,8 @@ public final class DiagnosticsService {
     public void record(String id, long started, boolean success) {
         if (!enabled || !VALID.matcher(id).matches()) return;
         Bucket bucket = metrics.get(id);
-        if (bucket == null) {
-            if (metrics.size() >= MAX_METRICS) return;
-            bucket = metrics.computeIfAbsent(id, ignored -> new Bucket());
-        }
+        if (bucket == null) bucket = bucketFor(id);
+        if (bucket == null) return;
         bucket.events.increment();
         if (!success) bucket.failures.increment();
         if (started > 0) {
@@ -42,6 +40,15 @@ public final class DiagnosticsService {
             bucket.totalNanos.add(elapsed);
             bucket.maxNanos.accumulate(elapsed);
         }
+    }
+    /** Keeps the cardinality cap strict even when instrumentation is called concurrently. */
+    private synchronized Bucket bucketFor(String id) {
+        Bucket existing = metrics.get(id);
+        if (existing != null) return existing;
+        if (metrics.size() >= MAX_METRICS) return null;
+        Bucket created = new Bucket();
+        metrics.put(id, created);
+        return created;
     }
     public List<Snapshot> snapshot() {
         List<Snapshot> result = new ArrayList<>();
