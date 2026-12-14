@@ -76,10 +76,16 @@ public final class ClaimJournal {
     }
     /** Must run on the server thread. The caller must not mutate or grant until a token is returned. */
     public UUID begin(String station, UUID player, String operation, String subject, int count) {
-        if (!ready || blocked(station) || claims.size() >= MAX_CLAIMS) return null;
+        // Reject programmer errors instead of silently changing the quantity being recorded.
+        String safeStation = require(station, 240);
+        String safeOperation = require(operation, 32);
+        String safeSubject = require(subject, 128);
+        if (player == null) throw new IllegalArgumentException("Missing transaction player");
+        if (count < 1 || count > 1024) throw new IllegalArgumentException("Transaction count must be between 1 and 1024");
+        if (!ready || blocked(safeStation) || claims.size() >= MAX_CLAIMS) return null;
         UUID id = UUID.randomUUID();
-        claims.put(id, new Claim(id, require(station,240), player, require(operation,32), require(subject,128),
-            Math.max(1, Math.min(1024, count)), Instant.now().toEpochMilli()));
+        claims.put(id, new Claim(id, safeStation, player, safeOperation, safeSubject,
+            count, Instant.now().toEpochMilli()));
         if (!persist()) { claims.remove(id); ready = false; return null; }
         return id;
     }
