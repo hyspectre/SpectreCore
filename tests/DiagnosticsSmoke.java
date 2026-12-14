@@ -16,6 +16,8 @@ public final class DiagnosticsSmoke {
         var single = d.snapshot().getFirst();
         assert single.events() == 2 && single.failures() == 1;
         assert single.elapsedNanos() >= 0 && single.averageMs() >= 0;
+        assert single.maxElapsedNanos() > 0 && single.maxElapsedNanos() <= single.elapsedNanos()
+                : "peak latency must be measured and cannot exceed accumulated latency";
         for (int i = 0; i < 100; i++) d.record("module." + i, d.start(), true);
         assert d.snapshot().size() <= 64 : "metric cardinality must be capped";
         d.enabled(false);
