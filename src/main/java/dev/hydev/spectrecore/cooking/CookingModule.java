@@ -806,9 +806,13 @@ public final class CookingModule implements Listener, CommandExecutor, TabComple
         long now = System.currentTimeMillis();
         boolean dirty = false;
         for (Station station : stations.values()) {
+            // A pending claim must remain visible even when the station snapshot is still empty:
+            // the crash may have happened after the durable reservation and before state mutation.
             if (claimJournal.blocked(key(station.blockLocation))) continue;
-            accrue(station, now);
+            // Empty stations have no cooking or incomplete-batch clock to advance. Their clock is
+            // reset when the first ingredient is accepted, so accruing them every second is wasted.
             if (station.recipeId == null) continue;
+            accrue(station, now);
             Recipe recipe = recipes.get(station.recipeId);
             if (recipe == null) { station.reset(); updateLabel(station); dirty = true; continue; }
             updateAmbient(station, recipe);
