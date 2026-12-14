@@ -27,6 +27,18 @@ public final class PlayerTransactionJournalSmoke {
         check(reopened.resolve(token), "An administrator can close an audited claim");
         ClaimJournal cleared = new ClaimJournal(file);
         check(cleared.load() && !cleared.blocked(station), "Resolved claims stay resolved across restart");
+        boolean zeroRejected = false;
+        boolean oversizedRejected = false;
+        boolean missingPlayerRejected = false;
+        try { cleared.begin(station, player, "JOB_PURCHASE", "minero:novato:50", 0); }
+        catch (IllegalArgumentException expected) { zeroRejected = true; }
+        try { cleared.begin(station, player, "JOB_PURCHASE", "minero:novato:50", 1025); }
+        catch (IllegalArgumentException expected) { oversizedRejected = true; }
+        try { cleared.begin(station, null, "JOB_PURCHASE", "minero:novato:50", 1); }
+        catch (IllegalArgumentException expected) { missingPlayerRejected = true; }
+        check(zeroRejected && oversizedRejected && missingPlayerRejected,
+                "Invalid transaction inputs must be rejected, never silently clamped");
+        check(cleared.count() == 0 && cleared.ready(), "Rejected input must not mutate or poison the journal");
 
         for (String invalid : new String[]{"claims: [", "", "{}", "schema-version: 2\n",
                 "schema-version: 1\nclaims: {}\nclaims: {}\n", "schema-version: 1\nclaims: []\n"}) {
