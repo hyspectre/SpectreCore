@@ -18,15 +18,23 @@ public final class PlayerTransactionJournalSmoke {
         check(initial.load(), "A missing file starts as an empty journal");
         UUID token = initial.begin(station, player, "JOB_PURCHASE", "minero:novato:50", 1);
         check(token != null && initial.count() == 1, "Claim persisted before payment");
+        String otherStation = "job:" + UUID.randomUUID();
+        UUID otherToken = initial.begin(otherStation, player, "JOB_PURCHASE", "granjero:novato:50", 1);
+        check(otherToken != null && !initial.blocked(otherStation + ":other"),
+                "Station lookup is isolated and does not block unrelated stations");
 
         ClaimJournal reopened = new ClaimJournal(file);
-        check(reopened.load() && reopened.blocked(station), "A restart retains pending purchases");
+        check(reopened.load() && reopened.blocked(station) && reopened.blocked(otherStation),
+                "A restart rebuilds the pending-claim station index");
         check(reopened.begin(station, player, "JOB_PURCHASE", "minero:novato:50", 1) == null,
                 "A pending purchase prevents a duplicate for the same player");
         check(reopened.unresolved().getFirst().id().equals(token), "Reconciliation preserves token");
         check(reopened.resolve(token), "An administrator can close an audited claim");
         ClaimJournal cleared = new ClaimJournal(file);
-        check(cleared.load() && !cleared.blocked(station), "Resolved claims stay resolved across restart");
+        check(cleared.load() && !cleared.blocked(station) && cleared.blocked(otherStation),
+                "Resolving one claim leaves other station claims indexed");
+        check(cleared.resolve(otherToken) && !cleared.blocked(otherStation),
+                "The station index clears after the final claim is resolved");
         boolean zeroRejected = false;
         boolean oversizedRejected = false;
         boolean missingPlayerRejected = false;
