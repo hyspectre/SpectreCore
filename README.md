@@ -5,14 +5,13 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 ## Modules
 
 - `api`: platform-independent contracts, identifiers, player profiles, item models, economy, progression and resource models.
-- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression persistence, attribute aggregation, cooldown service, loot roller, quest progress service and item-stack rules.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy persistence and transfers, progression persistence, attribute aggregation, cooldown service, loot roller, quest progress service and item-stack rules.
 - `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
 - `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
 - `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
 - `item-runtime`: typed item-definition parser and generation-based item catalog.
 - `resource-runtime`: generic mining, fishing, farming, foraging and hunting action service with tool-tag checks, loot and cooldown rules.
 - `progression-runtime`: content-backed progression track catalog and persistent, idempotent experience grants.
-- `combat-runtime`: pure attribute-driven damage resolution and bounded status-effect state.
 - `production-runtime`: content-backed recipe catalog and deterministic multi-craft planning.
 - `equipment-runtime`: content-backed reforges and reforge-stone compatibility/application rules.
 - `social-runtime`: bounded party membership and expiring invitations.
