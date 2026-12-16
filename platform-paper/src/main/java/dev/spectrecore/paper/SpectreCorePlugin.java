@@ -55,6 +55,7 @@ import dev.spectrecore.runtime.progression.DefaultProgressionService;
 import dev.spectrecore.runtime.transaction.DefaultTransactionExecutor;
 import dev.spectrecore.social.DefaultPartyService;
 import dev.spectrecore.runtime.transaction.TransactionExecutor;
+import dev.spectrecore.api.social.PartyService;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
