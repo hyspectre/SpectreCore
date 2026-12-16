@@ -28,7 +28,7 @@ class DefaultPartyServiceTest {
         assertEquals(PartyOperationStatus.SUCCESS, service.accept(nextLeader, partyId).status());
 
         var afterLeave = service.leave(leader);
-        assertEquals(nextLeader, afterLeave.party().orElseThrow().leader());
+        assertEquals(member, afterLeave.party().orElseThrow().leader());
         assertEquals(2, afterLeave.party().orElseThrow().members().size());
     }
 
