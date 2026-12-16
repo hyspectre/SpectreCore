@@ -5,6 +5,7 @@ import dev.spectrecore.api.economy.EconomyService;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
 import dev.spectrecore.api.player.PlayerProfileRepository;
+import dev.spectrecore.api.progression.ProgressionService;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
 import dev.spectrecore.content.pack.ContentPackDiscovery;
@@ -27,6 +28,9 @@ import dev.spectrecore.runtime.economy.DefaultEconomyService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
 import dev.spectrecore.runtime.loot.DefaultLootService;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
+import dev.spectrecore.runtime.progression.DefaultProgressionService;
+import dev.spectrecore.runtime.transaction.DefaultTransactionExecutor;
+import dev.spectrecore.runtime.transaction.TransactionExecutor;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -59,6 +63,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
     private EconomyService economy;
+    private ProgressionService progression;
+    private TransactionExecutor transactions;
     private DefaultCooldownService cooldowns;
     private DefaultLootService loot;
     private DefaultEventBus events;
@@ -124,8 +130,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = new DefaultEventBus((event, failure) ->
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
+                transactions = new DefaultTransactionExecutor(storage);
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
-                economy = new DefaultEconomyService(storage);
+                economy = new DefaultEconomyService(storage, transactions);
+                progression = new DefaultProgressionService(storage, transactions);
                 cooldowns = new DefaultCooldownService();
                 loot = new DefaultLootService();
                 contentRuntime = new ContentRuntimeService(
@@ -143,9 +151,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:persistence.sqlite"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:core.transactions"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
+                        NamespacedId.parse("spectre:progression.tracks"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.cooldowns"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
@@ -164,6 +176,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 itemAdapter = null;
                 playerProfiles = null;
                 economy = null;
+                progression = null;
+                transactions = null;
                 cooldowns = null;
                 loot = null;
                 content = null;
@@ -367,8 +381,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
         if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
             sender.sendMessage("SpectreCore: " + (runtime != null ? runtime.state() : "STARTING"));
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
+            sender.sendMessage("Transactions: " + (transactions != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Progression: " + (progression != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Content generation: " + (content != null ? content.current().generation() : 0));
             sender.sendMessage("Item definitions: "
                     + (itemRuntime != null ? itemRuntime.snapshot().definitions().size() : 0));
