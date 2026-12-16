@@ -1,6 +1,7 @@
 package dev.spectrecore.runtime.transaction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.TransactionId;
@@ -51,5 +52,37 @@ class DefaultTransactionExecutorTest {
         } finally {
             storage.closeAsync().toCompletableFuture().join();
         }
+    }
+
+    @Test
+    void rejectsDuplicateConditionAndMutationKeysBeforeExecution() {
+        StorageKey account = new StorageKey(NamespacedId.parse("demo:account"), "one");
+        StorageCondition condition = new StorageCondition(account, Optional.empty());
+        StorageMutation mutation = new StorageMutation.Upsert(
+                account, new StorageValue(1, new byte[] {1}));
+
+        assertThrows(IllegalArgumentException.class, () -> new TransactionPlan(
+                TransactionId.create(), NamespacedId.parse("demo:update"), new byte[] {1},
+                List.of(condition, condition), List.of(mutation)));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionPlan(
+                TransactionId.create(), NamespacedId.parse("demo:update"), new byte[] {1},
+                List.of(condition), List.of(mutation, mutation)));
+    }
+
+    @Test
+    void fingerprintIsDefensivelyCopiedOnInputAndOutput() {
+        byte[] fingerprint = {1, 2, 3};
+        StorageKey account = new StorageKey(NamespacedId.parse("demo:account"), "one");
+        TransactionPlan plan = new TransactionPlan(
+                TransactionId.create(), NamespacedId.parse("demo:update"), fingerprint,
+                List.of(new StorageCondition(account, Optional.empty())),
+                List.of(new StorageMutation.Upsert(account, new StorageValue(1, new byte[] {1}))));
+
+        fingerprint[0] = 9;
+        byte[] returned = plan.fingerprint();
+        returned[1] = 9;
+
+        org.junit.jupiter.api.Assertions.assertEquals(1, plan.fingerprint()[0]);
+        org.junit.jupiter.api.Assertions.assertEquals(2, plan.fingerprint()[1]);
     }
 }
