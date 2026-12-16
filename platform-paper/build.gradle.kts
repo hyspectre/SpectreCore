@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":production-runtime"))
     implementation(project(":equipment-runtime"))
     implementation(project(":social-runtime"))
+    implementation(project(":adventure-runtime"))
 }
 
 tasks.processResources {

@@ -8,11 +8,15 @@ import dev.spectrecore.api.production.RecipeReloadResult;
 import dev.spectrecore.api.equipment.EquipmentReloadResult;
 import dev.spectrecore.api.attribute.AttributeService;
 import dev.spectrecore.api.economy.EconomyService;
+import dev.spectrecore.adventure.AdventureRuntimeService;
+import dev.spectrecore.adventure.QuestDefinitionParser;
+import dev.spectrecore.api.adventure.QuestService;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
 import dev.spectrecore.api.player.PlayerProfileRepository;
 import dev.spectrecore.api.progression.ProgressionService;
 import dev.spectrecore.api.progression.ProgressionReloadResult;
+import dev.spectrecore.api.adventure.QuestReloadResult;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
 import dev.spectrecore.content.pack.ContentPackDiscovery;
@@ -46,6 +50,7 @@ import dev.spectrecore.runtime.economy.DefaultEconomyService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
 import dev.spectrecore.runtime.loot.DefaultLootService;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
+import dev.spectrecore.runtime.adventure.DefaultQuestService;
 import dev.spectrecore.runtime.progression.DefaultProgressionService;
 import dev.spectrecore.runtime.transaction.DefaultTransactionExecutor;
 import dev.spectrecore.social.DefaultPartyService;
@@ -87,6 +92,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ItemRuntimeService itemRuntime;
     private ResourceRuntimeService resourceRuntime;
     private ProgressionRuntimeService progressionRuntime;
+    private QuestService questService;
+    private AdventureRuntimeService adventureRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
     private EconomyService economy;
@@ -104,7 +111,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             ResourceReloadResult resources,
             ProgressionReloadResult progression,
             RecipeReloadResult recipes,
-            EquipmentReloadResult equipment) {
+            EquipmentReloadResult equipment,
+            QuestReloadResult quests) {
     }
 
     @Override
@@ -173,6 +181,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 progression = new DefaultProgressionService(storage, transactions);
                 progressionRuntime = new ProgressionRuntimeService(
                         new ProgressionDefinitionParser(), progression);
+                questService = new DefaultQuestService(storage, transactions);
+                adventureRuntime = new AdventureRuntimeService(new QuestDefinitionParser(), questService);
                 cooldowns = new DefaultCooldownService();
                 loot = new DefaultLootService();
                 contentRuntime = new ContentRuntimeService(
@@ -208,6 +218,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:social.parties"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:adventure.quests"), CapabilityStatus.DEGRADED);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
@@ -233,6 +245,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 itemRuntime = null;
                 resourceRuntime = null;
                 progressionRuntime = null;
+                adventureRuntime = null;
+                questService = null;
                 itemAdapter = null;
                 playerProfiles = null;
                 economy = null;
@@ -264,10 +278,12 @@ public final class SpectreCorePlugin extends JavaPlugin {
         ProgressionRuntimeService progressionService = progressionRuntime;
         ProductionRuntimeService productionService = productionRuntime;
         EquipmentRuntimeService equipmentService = equipmentRuntime;
+        AdventureRuntimeService adventureService = adventureRuntime;
         DefaultCapabilityRegistry capabilityRegistry = capabilities;
         if (contentService == null || itemService == null || resourceService == null
                 || progressionService == null || productionService == null
-                || equipmentService == null || capabilityRegistry == null || shuttingDown.get()) {
+                || equipmentService == null || adventureService == null
+                || capabilityRegistry == null || shuttingDown.get()) {
             if (requester != null) {
                 requester.sendMessage("SpectreCore is not ready yet.");
             }
@@ -295,8 +311,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     ? productionService.reload(contentResult.snapshot()) : null;
             EquipmentReloadResult equipmentResult = itemResult != null && itemResult.successful()
                     ? equipmentService.reload(contentResult.snapshot()) : null;
+            QuestReloadResult questResult = contentResult.successful()
+                    ? adventureService.reload(contentResult.snapshot()) : null;
             return new ReloadBundle(contentResult, itemResult, resourceResult, progressionResult,
-                    recipeResult, equipmentResult);
+                    recipeResult, equipmentResult, questResult);
         }).whenComplete((bundle, failure) -> {
             contentReloading.set(false);
             if (shuttingDown.get()) {
@@ -386,19 +404,35 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         }
                     }
                     int reforgeCount = equipmentRuntime.snapshot().reforges().size();
+                    QuestReloadResult questResult = bundle.quests();
+                    if (questResult == null) {
+                        capabilityRegistry.setStatus(
+                                NamespacedId.parse("spectre:adventure.quests"), CapabilityStatus.DEGRADED);
+                    } else {
+                        capabilityRegistry.setStatus(
+                                NamespacedId.parse("spectre:adventure.quests"),
+                                questResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                        if (!questResult.successful()) {
+                            questResult.errors().forEach(error ->
+                                    getLogger().warning("Adventure engine: " + error));
+                        }
+                    }
+                    int questCount = adventureRuntime.snapshot().quests().size();
                     getLogger().info("Loaded " + contentResult.loadedPacks().size()
                             + " content packs; content generation " + contentResult.snapshot().generation()
                             + ", item definitions " + itemResult.snapshot().definitions().size()
                             + ", resource definitions " + resourceCount
                             + ", progression tracks " + progressionCount
                             + ", recipes " + recipeCount
-                            + ", reforges " + reforgeCount + ".");
+                            + ", reforges " + reforgeCount
+                            + ", quests " + questCount + ".");
                     if (requester != null) {
                         requester.sendMessage("Content reloaded: " + contentResult.loadedPacks().size()
                                 + " packs; " + itemResult.snapshot().definitions().size()
                                 + " items; " + resourceCount + " resources; "
                                 + progressionCount + " progression tracks; "
-                                + recipeCount + " recipes; " + reforgeCount + " reforges.");
+                                + recipeCount + " recipes; " + reforgeCount + " reforges; "
+                                + questCount + " quests.");
                     }
                 });
             } catch (RuntimeException schedulingFailure) {
@@ -504,6 +538,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     + (productionRuntime != null ? productionRuntime.snapshot().recipes().size() : 0));
             sender.sendMessage("Reforges: "
                     + (equipmentRuntime != null ? equipmentRuntime.snapshot().reforges().size() : 0));
+            sender.sendMessage("Quests: "
+                    + (adventureRuntime != null ? adventureRuntime.snapshot().quests().size() : 0));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Progression tracks: "
