@@ -611,7 +611,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
         CompletionStage<Void> profileFlush = currentProfiles == null
                 ? CompletableFuture.completedFuture(null) : currentProfiles.flush();
         try {
-            profileFlush.toCompletableFuture().get(15, TimeUnit.SECONDS);
+            profileFlush.toCompletableFuture().get(30, TimeUnit.SECONDS);
         } catch (InterruptedException failure) {
             Thread.currentThread().interrupt();
             getLogger().severe("Interrupted while flushing player profiles during shutdown.");
