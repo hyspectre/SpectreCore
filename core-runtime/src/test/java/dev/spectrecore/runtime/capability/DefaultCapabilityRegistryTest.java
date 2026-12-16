@@ -18,10 +18,11 @@ class DefaultCapabilityRegistryTest {
         var second = registry.setStatus(mining, CapabilityStatus.DEGRADED);
         var third = registry.remove(mining);
 
-        assertEquals(0, first.generation());
-        assertEquals(1, second.generation());
-        assertEquals(2, third.generation());
+        assertEquals(1, first.generation());
+        assertEquals(2, second.generation());
+        assertEquals(3, third.generation());
         assertTrue(first.isAvailable(mining));
+        assertEquals(CapabilityStatus.DEGRADED, second.statusOf(mining).orElseThrow());
         assertFalse(third.statuses().containsKey(mining));
     }
 }
