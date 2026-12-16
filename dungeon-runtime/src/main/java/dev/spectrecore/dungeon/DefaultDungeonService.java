@@ -10,6 +10,7 @@ import dev.spectrecore.api.dungeon.DungeonService;
 import dev.spectrecore.api.dungeon.DungeonStageDefinition;
 import dev.spectrecore.api.dungeon.DungeonObjectiveDefinition;
 import dev.spectrecore.api.id.NamespacedId;
+import dev.spectrecore.api.id.TransactionId;
 import dev.spectrecore.api.social.PartyId;
 import dev.spectrecore.api.social.PartySnapshot;
 import java.time.Duration;
@@ -18,6 +19,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongSupplier;
@@ -26,6 +29,7 @@ import java.util.function.LongSupplier;
 public final class DefaultDungeonService implements DungeonService {
     private static final int MAX_ACTIVE_RUNS = 1_000;
     private static final int MAX_STORED_RUNS = 10_000;
+    private static final int MAX_PROCESSED_EVENTS_PER_RUN = 10_000;
 
     private static final class MutableRun {
         private final DungeonRunId id;
@@ -37,6 +41,7 @@ public final class DefaultDungeonService implements DungeonService {
         private Map<NamespacedId, Long> progress;
         private DungeonRunStatus status = DungeonRunStatus.ACTIVE;
         private long revision;
+        private final Set<TransactionId> processedEvents = new HashSet<>();
 
         private MutableRun(
                 DungeonRunId id, DungeonDefinition definition, PartySnapshot party, long deadlineNanos) {
@@ -96,10 +101,12 @@ public final class DefaultDungeonService implements DungeonService {
 
     @Override
     public synchronized DungeonRunResult recordProgress(
-            DungeonRunId runId, NamespacedId eventType, NamespacedId targetId, long amount) {
+            DungeonRunId runId, NamespacedId eventType, NamespacedId targetId,
+            long amount, TransactionId eventId) {
         Objects.requireNonNull(runId, "runId");
         Objects.requireNonNull(eventType, "eventType");
         Objects.requireNonNull(targetId, "targetId");
+        Objects.requireNonNull(eventId, "eventId");
         if (amount < 1 || amount > 1_000_000_000_000L) {
             throw new IllegalArgumentException("Dungeon progress amount must be positive and bounded");
         }
@@ -110,6 +117,12 @@ public final class DefaultDungeonService implements DungeonService {
         expireIfNeeded(run, nanoTime.getAsLong());
         if (run.status != DungeonRunStatus.ACTIVE) {
             return result(DungeonOperationStatus.RUN_NOT_ACTIVE, run);
+        }
+        if (run.processedEvents.contains(eventId)) {
+            return result(DungeonOperationStatus.DUPLICATE_EVENT, run);
+        }
+        if (run.processedEvents.size() >= MAX_PROCESSED_EVENTS_PER_RUN) {
+            return result(DungeonOperationStatus.EVENT_LIMIT_REACHED, run);
         }
 
         DungeonStageDefinition stage = run.definition.stages().get(run.stageIndex);
@@ -129,6 +142,7 @@ public final class DefaultDungeonService implements DungeonService {
         if (!changed) {
             return result(DungeonOperationStatus.NOT_APPLICABLE, run);
         }
+        run.processedEvents.add(eventId);
 
         boolean stageComplete = stage.objectives().stream()
                 .allMatch(objective -> run.progress.getOrDefault(objective.id(), 0L)
@@ -231,6 +245,9 @@ public final class DefaultDungeonService implements DungeonService {
     }
 
     private DungeonRunResult result(DungeonOperationStatus status, MutableRun run) {
+        if (run != null) {
+            expireIfNeeded(run, nanoTime.getAsLong());
+        }
         return new DungeonRunResult(
                 status, run == null ? Optional.empty() : Optional.of(snapshot(run, nanoTime.getAsLong())));
     }

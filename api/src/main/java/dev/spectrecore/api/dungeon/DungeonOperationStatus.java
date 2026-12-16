@@ -7,5 +7,7 @@ public enum DungeonOperationStatus {
     PARTY_ALREADY_IN_RUN,
     RUN_NOT_FOUND,
     RUN_NOT_ACTIVE,
-    NOT_APPLICABLE
+    NOT_APPLICABLE,
+    DUPLICATE_EVENT,
+    EVENT_LIMIT_REACHED
 }
