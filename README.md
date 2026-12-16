@@ -183,7 +183,7 @@ objectives:
     required: 5
 ```
 
-Quest progress advances only when an event type and target ID match an objective. Objective progress, revision and the idempotency ledger entry are committed atomically. A quest completes when every objective reaches its required amount.
+Quest progress advances only when an event type and target ID match an objective. Objective progress, revision and the idempotency ledger entry are committed atomically. A quest completes when every objective reaches its required amount. The Paper adapter currently routes player mob kills and right-click block interactions to matching quest objectives; matching quests are tracked automatically without an acceptance step.
 
 Activity:
 
@@ -237,6 +237,7 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 - `/spectrecore craft <recipe-id> [crafts]`: execute a configured recipe against the player's live storage inventory; ordinary non-SpectreCore items are preserved as opaque occupied slots.
 - `/spectrecore party create|invite|invites|accept|leave|disband`: player party lifecycle.
 - `/spectrecore dungeon start <dungeon-id>|status|extract`: start a configured dungeon run with your party, inspect progress or extract.
+- `/spectrecore quest list|show <quest-id>`: inspect automatically tracked persistent quest progress.
 
 ## Implemented shared systems
 
@@ -269,7 +270,7 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 
 This is an executable alpha foundation, not a finished production release. The Paper plugin boots asynchronously, packages SQLite and the runtime modules, loads content packs, exposes diagnostics and test commands, and has CI coverage for unit and integration contracts.
 
-The currently wired Paper workflows are item delivery, player profile lifecycle, party commands, dungeon run commands, mob-kill objectives and right-click block objectives. Dungeon runs and party membership are currently in-memory and reset on restart. Dungeon world instancing, room generation, encounter spawning, reward settlement and teleport extraction are not implemented.
+The currently wired Paper workflows are item delivery, live inventory crafting, player profile lifecycle, party commands, dungeon run commands, and persistent quest/dungeon objectives driven by mob kills and right-click block interactions. Dungeon runs and party membership are currently in-memory and reset on restart. Dungeon world instancing, room generation, encounter spawning, reward settlement and teleport extraction are not implemented.
 
 Several domain services are implemented but do not yet have complete player-facing Paper workflows: combat damage is a pure resolver rather than an entity-damage replacement; status effects do not yet drive entity potion/effect lifecycles; crafting currently plans inventory mutations but does not yet commit them against live Paper inventories; reforges validate and transform logical item instances but do not yet provide a complete inventory transaction/UI; progression, economy and quests lack player-facing menus and full reward flows. Resource definitions and gathering rules exist, but automatic block/fishing/farming triggers and reward delivery are still pending.
 
