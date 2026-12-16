@@ -7,20 +7,20 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /** Immutable, validated content view used by runtime systems. */
-public record ContentSnapshot(long generation, Map<NamespacedId, String> definitions) {
+public record ContentSnapshot(long generation, Map<NamespacedId, ContentDefinition> definitions) {
     public ContentSnapshot {
         if (generation < 0) {
             throw new IllegalArgumentException("generation must be non-negative");
         }
         Objects.requireNonNull(definitions, "definitions");
-        TreeMap<NamespacedId, String> copy = new TreeMap<>();
-        definitions.forEach((id, payload) -> {
+        TreeMap<NamespacedId, ContentDefinition> copy = new TreeMap<>();
+        definitions.forEach((id, definition) -> {
             Objects.requireNonNull(id, "definition id");
-            Objects.requireNonNull(payload, "definition payload");
-            if (payload.isBlank()) {
-                throw new IllegalArgumentException("definition payload must not be blank: " + id);
+            Objects.requireNonNull(definition, "definition");
+            if (!id.equals(definition.id())) {
+                throw new IllegalArgumentException("Definition map key does not match definition id: " + id);
             }
-            copy.put(id, payload);
+            copy.put(id, definition);
         });
         definitions = Collections.unmodifiableMap(copy);
     }
