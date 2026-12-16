@@ -1,0 +1,10 @@
+id: demo:copper_ore
+type: spectre:item
+schema-version: 1
+display-name: Copper Ore
+base-material: minecraft:raw_copper
+max-stack-size: 64
+tags:
+  - demo:material
+properties:
+  grade: common

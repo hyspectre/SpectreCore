@@ -1,0 +1,11 @@
+id: demo:rpg
+version: 1.0.0
+minimum-engine-version: 0.1.0
+dependencies: {}
+required-capabilities: []
+optional-capabilities:
+  - spectre:resource.runtime
+  - spectre:production.recipes
+  - spectre:equipment.reforges
+  - spectre:adventure.quests
+  - spectre:dungeon.runtime

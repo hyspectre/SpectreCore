@@ -1,0 +1,11 @@
+id: demo:sharp
+type: spectre:reforge
+schema-version: 1
+required-item-tags:
+  - spectre:equipment.weapon
+modifiers:
+  - id: demo:sharp.attack
+    attribute: spectre:attribute.attack_power
+    operation: add
+    amount: 0.15
+    priority: 0

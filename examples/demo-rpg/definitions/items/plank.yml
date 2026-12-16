@@ -1,0 +1,8 @@
+id: demo:plank
+type: spectre:item
+schema-version: 1
+display-name: Cut Plank
+base-material: minecraft:oak_planks
+max-stack-size: 64
+tags:
+  - demo:material

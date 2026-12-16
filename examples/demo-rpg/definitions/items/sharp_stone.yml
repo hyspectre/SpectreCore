@@ -1,0 +1,8 @@
+id: demo:sharp_stone
+type: spectre:item
+schema-version: 1
+display-name: Sharpening Stone
+base-material: minecraft:flint
+max-stack-size: 16
+tags:
+  - demo:reforge_stone

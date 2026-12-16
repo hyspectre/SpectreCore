@@ -1,0 +1,8 @@
+id: demo:wood
+type: spectre:item
+schema-version: 1
+display-name: Timber
+base-material: minecraft:oak_log
+max-stack-size: 64
+tags:
+  - demo:material

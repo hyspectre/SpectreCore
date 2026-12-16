@@ -1,0 +1,15 @@
+id: demo:planks
+type: spectre:recipe
+schema-version: 1
+category: crafting
+maximum-crafts: 8
+ingredients:
+  - item: demo:wood
+    amount: 2
+    consumed: true
+  - item: demo:hammer
+    amount: 1
+    consumed: false
+outputs:
+  - item: demo:plank
+    amount: 4
