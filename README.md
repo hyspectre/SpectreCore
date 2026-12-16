@@ -5,12 +5,13 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 ## Modules
 
 - `api`: platform-independent contracts, identifiers, player profiles, item models, economy, progression and resource models.
-- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression service, cooldown service, loot roller and item-stack rules.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression persistence, cooldown service, loot roller and item-stack rules.
 - `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
 - `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
 - `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
 - `item-runtime`: typed item-definition parser and generation-based item catalog.
 - `resource-runtime`: generic mining, fishing, farming, foraging and hunting action service with tool-tag checks, loot and cooldown rules.
+- `progression-runtime`: content-backed progression track catalog and persistent, idempotent experience grants.
 - `platform-paper`: Paper entry point, async bootstrap, Paper item adapter, content reload and diagnostics.
 
 ## Requirements
@@ -42,6 +43,8 @@ plugins/SpectreCore/content-packs/
         copper_ore.yml
       resources/
         copper_vein.yml
+      progression/
+        mining.yml
 ```
 
 Minimal `manifest.yml`:
@@ -90,14 +93,29 @@ loot-table:
       max: 3
 ```
 
+Progression track:
+
+```yaml
+id: demo:mining
+type: spectre:progression_track
+schema-version: 1
+levels:
+  - 0
+  - 100
+  - 250
+  - 500
+```
+
+The `levels` list contains cumulative XP thresholds: its first entry is level one at zero XP, and each subsequent entry unlocks the next level.
+
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
-Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item and resource catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Item and resource engine failures are isolated from unrelated content definitions.
+Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
 
 ## Runtime commands
 
 - `/spectrecore status`: runtime, storage, transaction, profile, economy, progression, content, item and resource status.
-- `/spectrecore reload`: reload content packs and rebuild typed item/resource catalogs.
+- `/spectrecore reload`: reload content packs and rebuild typed catalogs.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
 
 ## Implemented shared systems
@@ -127,4 +145,4 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, a shared transaction coordinator, persistent economy and progression services, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
 
-This is still an alpha framework, not a finished production release. Progression tracks are currently supplied programmatically; pack parsing and player-facing progression UI are pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world, activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
+This is still an alpha framework, not a finished production release. The progression track catalog is content-backed, but player-facing progression UI and rewards integration remain pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world and activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
