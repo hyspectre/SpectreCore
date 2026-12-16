@@ -1,8 +1,11 @@
 package dev.spectrecore.paper;
 
 import dev.spectrecore.api.capability.CapabilityStatus;
+import dev.spectrecore.api.cooldown.CooldownService;
 import dev.spectrecore.api.id.NamespacedId;
+import dev.spectrecore.api.item.ItemCatalog;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
+import dev.spectrecore.api.loot.LootService;
 import dev.spectrecore.api.player.PlayerProfileRepository;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
@@ -18,7 +21,9 @@ import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
+import dev.spectrecore.runtime.cooldown.DefaultCooldownService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
+import dev.spectrecore.runtime.loot.DefaultLootService;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
@@ -47,6 +52,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ItemRuntimeService itemRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
+    private CooldownService cooldowns;
+    private LootService loot;
     private DefaultEventBus events;
     private volatile SqliteStorageProvider storage;
 
@@ -110,6 +117,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
+                cooldowns = new DefaultCooldownService();
+                loot = new DefaultLootService();
                 contentRuntime = new ContentRuntimeService(
                         new ContentPackDiscovery(new PackManifestLoader()),
                         new PackDependencyResolver(),
@@ -123,6 +132,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         NamespacedId.parse("spectre:persistence.sqlite"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
+                        NamespacedId.parse("spectre:core.cooldowns"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
+                        NamespacedId.parse("spectre:core.loot"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
                 capabilities.setStatus(ITEM_CAPABILITY, CapabilityStatus.DEGRADED);
             }
@@ -134,6 +147,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 itemRuntime = null;
                 itemAdapter = null;
                 playerProfiles = null;
+                cooldowns = null;
+                loot = null;
                 content = null;
                 capabilities = null;
             }
