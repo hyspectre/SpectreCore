@@ -26,7 +26,7 @@ public record CapabilitySnapshot(long generation, Map<NamespacedId, CapabilitySt
     }
 
     public boolean isAvailable(NamespacedId capabilityId) {
-        return statusOf(capabilityId).orElse(null) == CapabilityStatus.AVAILABLE;
+        return statusOf(capabilityId).filter(status -> status == CapabilityStatus.AVAILABLE).isPresent();
     }
 
     public static CapabilitySnapshot empty() {
