@@ -5,13 +5,19 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 ## Modules
 
 - `api`: platform-independent contracts, identifiers, player profiles, item models, economy, progression and resource models.
-- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression persistence, attribute aggregation, cooldown service, loot roller and item-stack rules.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression persistence, attribute aggregation, cooldown service, loot roller, quest progress service and item-stack rules.
 - `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
 - `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
 - `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
 - `item-runtime`: typed item-definition parser and generation-based item catalog.
 - `resource-runtime`: generic mining, fishing, farming, foraging and hunting action service with tool-tag checks, loot and cooldown rules.
 - `progression-runtime`: content-backed progression track catalog and persistent, idempotent experience grants.
+- `combat-runtime`: pure attribute-driven damage resolution and bounded status-effect state.
+- `production-runtime`: content-backed recipe catalog and deterministic multi-craft planning.
+- `equipment-runtime`: content-backed reforges and reforge-stone compatibility/application rules.
+- `social-runtime`: bounded party membership and expiring invitations.
+- `adventure-runtime`: content-backed quest catalog and persistent objective progress.
+- `dungeon-runtime`: content-backed multi-stage dungeon definitions and bounded run state machine.
 - `combat-runtime`: attribute-driven damage calculation with critical hits, armor, resistance and bounded rules.
 - `platform-paper`: Paper entry point, async bootstrap, Paper item adapter, content reload and diagnostics.
 
@@ -192,27 +198,29 @@ stages:
     objectives:
       - id: demo:guards
         event: spectre:event.mob_killed
-        target: demo:crypt_guard
+        target: minecraft:zombie
         required: 2
   - id: demo:seal
     objectives:
       - id: demo:seal_objective
         event: spectre:event.interacted
-        target: demo:crypt_seal
+        target: minecraft:lodestone
         required: 1
 ```
 
-Dungeon runs snapshot party membership, enforce party-size and active-run limits, advance through stages, reject duplicate event IDs and expire using monotonic time. The current runtime owns run state only; world instancing, room generation, encounter spawning and extraction teleport providers are not wired yet.
+Dungeon runs snapshot party membership, enforce party-size and active-run limits, advance through stages, reject duplicate event IDs and expire using monotonic time. The Paper adapter currently translates player mob kills and right-click block interactions into objective events. Run state is in-memory; world instancing, room generation, encounter spawning, reward settlement and extraction teleport providers are not wired yet.
 
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
-Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
+A complete starter pack is included at `examples/demo-rpg`; copy its directory into `plugins/SpectreCore/content-packs/` to load it. Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
 
 ## Runtime commands
 
-- `/spectrecore status`: runtime, storage, transaction, attributes, combat, profile, economy, progression, content, item and resource status.
-- `/spectrecore reload`: reload content packs and rebuild typed catalogs.
+- `/spectrecore status`: administrator diagnostics for runtime, storage, transactions, engines and catalogs.
+- `/spectrecore reload`: administrator command to reload content packs and rebuild typed catalogs.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
+- `/spectrecore party create|invite|invites|accept|leave|disband`: player party lifecycle.
+- `/spectrecore dungeon start <dungeon-id>|status|extract`: start a configured dungeon run with your party, inspect progress or extract.
 
 ## Implemented shared systems
 
@@ -227,6 +235,8 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 - Weighted loot rolling with bounded output and item-stack splitting.
 - Platform-neutral item instances, immutable item catalogs and Paper PDC identity.
 - Generic resource gathering service for mining, fishing, farming, foraging and hunting definitions.
+- Content-backed recipe planning, reforges, quest objectives and staged dungeon objectives.
+- Party creation, invitations, membership changes and dungeon objective event routing.
 
 ## Engineering rules
 
@@ -241,6 +251,10 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 ## Current implementation status
 
-The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, a shared transaction coordinator, persistent economy and progression services, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
+This is an executable alpha foundation, not a finished production release. The Paper plugin boots asynchronously, packages SQLite and the runtime modules, loads content packs, exposes diagnostics and test commands, and has CI coverage for unit and integration contracts.
 
-This is still an alpha framework, not a finished production release. Party state is currently in-memory and resets on restart; persistent guilds, factions, mail and territory ownership remain future work. Quest objectives are implemented, but multi-stage quest flows, dialogue, rewards and player-facing quest UI remain pending. Dungeon run state is implemented, but world instances, room generation, encounter providers and player-facing dungeon UI remain pending. The progression track catalog is content-backed, but player-facing progression UI and rewards integration remain pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat currently exposes its domain damage resolver; Paper entity hooks, abilities and status-effect execution are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world and activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
+The currently wired Paper workflows are item delivery, player profile lifecycle, party commands, dungeon run commands, mob-kill objectives and right-click block objectives. Dungeon runs and party membership are currently in-memory and reset on restart. Dungeon world instancing, room generation, encounter spawning, reward settlement and teleport extraction are not implemented.
+
+Several domain services are implemented but do not yet have complete player-facing Paper workflows: combat damage is a pure resolver rather than an entity-damage replacement; status effects do not yet drive entity potion/effect lifecycles; crafting currently plans inventory mutations but does not yet commit them against live Paper inventories; reforges validate and transform logical item instances but do not yet provide a complete inventory transaction/UI; progression, economy and quests lack player-facing menus and full reward flows. Resource definitions and gathering rules exist, but automatic block/fishing/farming triggers and reward delivery are still pending.
+
+Companion, world, activity and broader economy/social features remain incomplete. SpectreScript, PostgreSQL, optional third-party plugin adapters, persistent parties, multi-instance dungeon orchestration, migration tooling and production backup/restore workflows are also pending. Do not treat the current alpha as safe for a live economy or a production server without additional integration and recovery testing.
