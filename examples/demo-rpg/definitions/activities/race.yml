@@ -1,0 +1,7 @@
+id: demo:race
+type: spectre:activity
+schema-version: 1
+minimum-participants: 2
+maximum-participants: 8
+maximum-duration-seconds: 600
+scoring-mode: time
