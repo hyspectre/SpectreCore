@@ -1,0 +1,79 @@
+package dev.spectrecore.resource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.spectrecore.api.cooldown.CooldownService;
+import dev.spectrecore.api.id.NamespacedId;
+import dev.spectrecore.api.item.ItemCatalog;
+import dev.spectrecore.api.item.ItemCatalogSnapshot;
+import dev.spectrecore.api.item.ItemDefinition;
+import dev.spectrecore.api.loot.LootService;
+import dev.spectrecore.content.ContentDefinition;
+import dev.spectrecore.content.ContentSnapshot;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class ResourceRuntimeServiceTest {
+    @Test
+    void loadsTypedResourcesOnlyWhenReferencedItemsExist() {
+        NamespacedId oreId = NamespacedId.parse("demo:ore");
+        ItemDefinition ore = new ItemDefinition(
+                oreId, "Ore", Optional.empty(), 64, java.util.Set.of(), Map.of());
+        ItemCatalog items = () -> new ItemCatalogSnapshot(1, Map.of(oreId, ore));
+        CooldownService cooldowns = new dev.spectrecore.runtime.cooldown.DefaultCooldownService();
+        LootService loot = (table, catalog, random) -> java.util.List.of();
+        ResourceRuntimeService service = new ResourceRuntimeService(
+                new ResourceDefinitionParser(), items, loot, cooldowns,
+                java.util.random.RandomGenerator::getDefault);
+
+        ContentDefinition resource = new ContentDefinition(
+                NamespacedId.parse("demo:node"), NamespacedId.parse("spectre:resource"),
+                NamespacedId.parse("demo:pack"), 1, """
+                id: demo:node
+                type: spectre:resource
+                kind: mining
+                loot-table:
+                  id: demo:loot
+                  entries:
+                    - item: demo:ore
+                      weight: 1
+                      min: 1
+                      max: 1
+                """);
+        var result = service.reload(new ContentSnapshot(1, Map.of(resource.id(), resource)));
+
+        assertTrue(result.successful());
+        assertEquals(1, service.snapshot().generation());
+        assertTrue(service.snapshot().definitions().containsKey(resource.id()));
+    }
+
+    @Test
+    void invalidResourcePreservesPreviousCatalog() {
+        ItemCatalog items = () -> new ItemCatalogSnapshot(1, Map.of());
+        ResourceRuntimeService service = new ResourceRuntimeService(
+                new ResourceDefinitionParser(), items, (table, catalog, random) -> java.util.List.of(),
+                new dev.spectrecore.runtime.cooldown.DefaultCooldownService(),
+                java.util.random.RandomGenerator::getDefault);
+        ContentDefinition valid = new ContentDefinition(
+                NamespacedId.parse("demo:valid"), NamespacedId.parse("spectre:resource"),
+                NamespacedId.parse("demo:pack"), 1, """
+                id: demo:valid
+                type: spectre:resource
+                kind: mining
+                loot-table:
+                  id: demo:loot
+                  entries:
+                    - item: demo:ore
+                      weight: 1
+                      min: 1
+                      max: 1
+                """);
+        var first = service.reload(new ContentSnapshot(1, Map.of(valid.id(), valid)));
+        assertFalse(first.successful());
+
+        assertEquals(0, service.snapshot().generation());
+    }
+}
