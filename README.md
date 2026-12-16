@@ -5,7 +5,7 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 ## Modules
 
 - `api`: platform-independent contracts, identifiers, player profiles, item models, economy, progression and resource models.
-- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression persistence, cooldown service, loot roller and item-stack rules.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression persistence, attribute aggregation, cooldown service, loot roller and item-stack rules.
 - `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
 - `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
 - `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
@@ -114,7 +114,7 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 ## Runtime commands
 
-- `/spectrecore status`: runtime, storage, transaction, profile, economy, progression, content, item and resource status.
+- `/spectrecore status`: runtime, storage, transaction, attributes, profile, economy, progression, content, item and resource status.
 - `/spectrecore reload`: reload content packs and rebuild typed catalogs.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
 
@@ -123,6 +123,7 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 - SQLite-backed player profiles with optimistic revision checks.
 - Atomic multi-record storage compare-and-set.
 - Shared idempotent transaction ledger used by domain services.
+- Deterministic attribute aggregation with additive, base-multiplier and total-multiplier operations.
 - Persistent economy balances with append-only transaction records.
 - Persistent experience tracks with cumulative thresholds and idempotent grants.
 - Bounded monotonic cooldown service.
