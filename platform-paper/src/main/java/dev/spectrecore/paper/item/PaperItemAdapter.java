@@ -14,18 +14,19 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
-import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
-import net.kyori.adventure.text.Component;
 
 /** Converts logical SpectreCore items to and from Paper ItemStacks using PDC identity. */
 public final class PaperItemAdapter {
+    private static final int DATA_FORMAT_VERSION = 1;
     private static final int MAX_DATA_ENTRIES = 128;
     private static final int MAX_ENCODED_DATA_LENGTH = 32_768;
 
@@ -99,13 +100,18 @@ public final class PaperItemAdapter {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (DataOutputStream output = new DataOutputStream(bytes)) {
+                output.writeInt(DATA_FORMAT_VERSION);
                 output.writeInt(values.size());
                 for (Map.Entry<String, String> entry : values.entrySet()) {
                     output.writeUTF(entry.getKey());
                     output.writeUTF(entry.getValue());
                 }
             }
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
+            String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
+            if (encoded.length() > MAX_ENCODED_DATA_LENGTH) {
+                throw new IllegalArgumentException("Item instance data exceeds size limit");
+            }
+            return encoded;
         } catch (IOException failure) {
             throw new IllegalArgumentException("Could not encode item instance data", failure);
         }
@@ -121,6 +127,10 @@ public final class PaperItemAdapter {
                 throw new IllegalArgumentException("Item instance data exceeds size limit");
             }
             try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
+                int version = input.readInt();
+                if (version != DATA_FORMAT_VERSION) {
+                    throw new IllegalArgumentException("Unsupported item instance data version: " + version);
+                }
                 int count = input.readInt();
                 if (count < 0 || count > MAX_DATA_ENTRIES) {
                     throw new IllegalArgumentException("Invalid item instance data entry count");
