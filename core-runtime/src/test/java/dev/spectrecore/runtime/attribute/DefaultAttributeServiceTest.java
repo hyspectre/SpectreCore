@@ -40,6 +40,23 @@ class DefaultAttributeServiceTest {
     }
 
     @Test
+    void evaluatesOnlyRequestedAttributesInOneBatch() {
+        NamespacedId unrelated = NamespacedId.parse("spectre:attribute.unrelated");
+        AttributeSnapshot snapshot = new AttributeSnapshot(1, Map.of(ATTACK, 100.0), List.of(
+                new AttributeModifier(NamespacedId.parse("demo:add"), ATTACK,
+                        AttributeOperation.ADD, 5.0, 0),
+                new AttributeModifier(NamespacedId.parse("demo:overflow"), unrelated,
+                        AttributeOperation.MULTIPLY_TOTAL, 1_000_000.0, 0)));
+
+        var service = new DefaultAttributeService();
+        var values = service.evaluateMany(snapshot, List.of(ATTACK, NamespacedId.parse("spectre:attribute.missing")));
+
+        assertEquals(105.0, values.get(ATTACK));
+        assertEquals(0.0, values.get(NamespacedId.parse("spectre:attribute.missing")));
+        assertEquals(service.evaluate(snapshot, ATTACK), values.get(ATTACK));
+    }
+
+    @Test
     void rejectsDuplicateModifierIdsAndUnboundedResults() {
         var modifier = new AttributeModifier(
                 NamespacedId.parse("demo:modifier"), ATTACK, AttributeOperation.MULTIPLY_TOTAL, 1.0, 0);
