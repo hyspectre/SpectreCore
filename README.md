@@ -18,6 +18,7 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 - `social-runtime`: bounded party membership and expiring invitations.
 - `adventure-runtime`: content-backed quest catalog and persistent objective progress.
 - `dungeon-runtime`: content-backed multi-stage dungeon definitions and bounded run state machine.
+- `activity-runtime`: content-backed activity definitions and bounded, idempotent scoring/run lifecycle.
 - `combat-runtime`: attribute-driven damage calculation with critical hits, armor, resistance and bounded rules.
 - `platform-paper`: Paper entry point, async bootstrap, Paper item adapter, content reload and diagnostics.
 
@@ -257,4 +258,4 @@ The currently wired Paper workflows are item delivery, player profile lifecycle,
 
 Several domain services are implemented but do not yet have complete player-facing Paper workflows: combat damage is a pure resolver rather than an entity-damage replacement; status effects do not yet drive entity potion/effect lifecycles; crafting currently plans inventory mutations but does not yet commit them against live Paper inventories; reforges validate and transform logical item instances but do not yet provide a complete inventory transaction/UI; progression, economy and quests lack player-facing menus and full reward flows. Resource definitions and gathering rules exist, but automatic block/fishing/farming triggers and reward delivery are still pending.
 
-Companion, world, activity and broader economy/social features remain incomplete. SpectreScript, PostgreSQL, optional third-party plugin adapters, persistent parties, multi-instance dungeon orchestration, migration tooling and production backup/restore workflows are also pending. Do not treat the current alpha as safe for a live economy or a production server without additional integration and recovery testing.
+Companion and world engines, activity event scoring integrations, and broader economy/social features remain incomplete. SpectreScript, PostgreSQL, optional third-party plugin adapters, persistent parties, multi-instance dungeon orchestration, migration tooling and production backup/restore workflows are also pending. Do not treat the current alpha as safe for a live economy or a production server without additional integration and recovery testing.
