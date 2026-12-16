@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.spectrecore.api.combat.StatusEffectDefinition;
 import dev.spectrecore.api.combat.StatusEffectStacking;
-import dev.spectrecore.api.id.CombatantId;
+import dev.spectrecore.api.combat.CombatantId;
 import dev.spectrecore.api.id.NamespacedId;
 import java.time.Duration;
 import java.util.List;

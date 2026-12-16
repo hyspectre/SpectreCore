@@ -6,7 +6,7 @@ import dev.spectrecore.api.combat.StatusEffectApplyStatus;
 import dev.spectrecore.api.combat.StatusEffectDefinition;
 import dev.spectrecore.api.combat.StatusEffectService;
 import dev.spectrecore.api.combat.StatusEffectStacking;
-import dev.spectrecore.api.id.CombatantId;
+import dev.spectrecore.api.combat.CombatantId;
 import dev.spectrecore.api.id.NamespacedId;
 import java.time.Duration;
 import java.util.ArrayList;
