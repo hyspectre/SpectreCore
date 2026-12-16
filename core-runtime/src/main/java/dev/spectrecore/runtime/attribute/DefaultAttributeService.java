@@ -52,6 +52,31 @@ public final class DefaultAttributeService implements AttributeService {
         return Map.copyOf(result);
     }
 
+    @Override
+    public Map<NamespacedId, Double> evaluateMany(
+            AttributeSnapshot snapshot, java.util.Collection<NamespacedId> attributeIds) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        Objects.requireNonNull(attributeIds, "attributeIds");
+        TreeSet<NamespacedId> ids = new TreeSet<>();
+        for (NamespacedId id : attributeIds) {
+            ids.add(Objects.requireNonNull(id, "attribute id"));
+        }
+        Map<NamespacedId, List<AttributeModifier>> grouped = new HashMap<>();
+        for (AttributeModifier modifier : snapshot.modifiers()) {
+            if (ids.contains(modifier.attributeId())) {
+                grouped.computeIfAbsent(modifier.attributeId(), ignored -> new ArrayList<>()).add(modifier);
+            }
+        }
+        Map<NamespacedId, Double> result = new LinkedHashMap<>();
+        for (NamespacedId id : ids) {
+            List<AttributeModifier> modifiers = grouped.getOrDefault(id, List.of()).stream()
+                    .sorted(MODIFIER_ORDER)
+                    .toList();
+            result.put(id, calculate(snapshot.baseValues().getOrDefault(id, 0.0), modifiers, id));
+        }
+        return Map.copyOf(result);
+    }
+
     private double calculate(
             double base, List<AttributeModifier> modifiers, NamespacedId attributeId) {
         double additive = 0.0;
