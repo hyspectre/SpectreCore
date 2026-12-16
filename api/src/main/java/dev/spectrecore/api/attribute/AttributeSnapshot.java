@@ -20,6 +20,9 @@ public record AttributeSnapshot(
         }
         Objects.requireNonNull(baseValues, "baseValues");
         Objects.requireNonNull(modifiers, "modifiers");
+        if (baseValues.size() > 1_024 || modifiers.size() > 10_000) {
+            throw new IllegalArgumentException("Attribute snapshot exceeds supported size limits");
+        }
         TreeMap<NamespacedId, Double> bases = new TreeMap<>();
         baseValues.forEach((id, value) -> {
             Objects.requireNonNull(id, "attribute id");

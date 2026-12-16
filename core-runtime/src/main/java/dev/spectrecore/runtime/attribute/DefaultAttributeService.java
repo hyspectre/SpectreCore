@@ -5,14 +5,16 @@ import dev.spectrecore.api.attribute.AttributeOperation;
 import dev.spectrecore.api.attribute.AttributeService;
 import dev.spectrecore.api.attribute.AttributeSnapshot;
 import dev.spectrecore.api.id.NamespacedId;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
 
-/** Deterministic attribute aggregation with bounded arithmetic. */
+/** Deterministic attribute aggregation with bounded arithmetic and grouped batch evaluation. */
 public final class DefaultAttributeService implements AttributeService {
     private static final double MAX_RESULT = 1_000_000_000_000.0;
     private static final Comparator<AttributeModifier> MODIFIER_ORDER =
@@ -23,12 +25,35 @@ public final class DefaultAttributeService implements AttributeService {
     public double evaluate(AttributeSnapshot snapshot, NamespacedId attributeId) {
         Objects.requireNonNull(snapshot, "snapshot");
         Objects.requireNonNull(attributeId, "attributeId");
-        double base = snapshot.baseValues().getOrDefault(attributeId, 0.0);
         List<AttributeModifier> modifiers = snapshot.modifiers().stream()
                 .filter(modifier -> modifier.attributeId().equals(attributeId))
                 .sorted(MODIFIER_ORDER)
                 .toList();
+        return calculate(snapshot.baseValues().getOrDefault(attributeId, 0.0), modifiers, attributeId);
+    }
 
+    @Override
+    public Map<NamespacedId, Double> evaluateAll(AttributeSnapshot snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        TreeSet<NamespacedId> ids = new TreeSet<>(snapshot.baseValues().keySet());
+        Map<NamespacedId, List<AttributeModifier>> grouped = new HashMap<>();
+        for (AttributeModifier modifier : snapshot.modifiers()) {
+            ids.add(modifier.attributeId());
+            grouped.computeIfAbsent(modifier.attributeId(), ignored -> new ArrayList<>()).add(modifier);
+        }
+
+        Map<NamespacedId, Double> result = new LinkedHashMap<>();
+        for (NamespacedId id : ids) {
+            List<AttributeModifier> modifiers = grouped.getOrDefault(id, List.of()).stream()
+                    .sorted(MODIFIER_ORDER)
+                    .toList();
+            result.put(id, calculate(snapshot.baseValues().getOrDefault(id, 0.0), modifiers, id));
+        }
+        return Map.copyOf(result);
+    }
+
+    private double calculate(
+            double base, List<AttributeModifier> modifiers, NamespacedId attributeId) {
         double additive = 0.0;
         double baseMultiplier = 0.0;
         for (AttributeModifier modifier : modifiers) {
@@ -49,17 +74,5 @@ public final class DefaultAttributeService implements AttributeService {
             throw new ArithmeticException("Attribute calculation exceeded supported bounds: " + attributeId);
         }
         return result;
-    }
-
-    @Override
-    public Map<NamespacedId, Double> evaluateAll(AttributeSnapshot snapshot) {
-        Objects.requireNonNull(snapshot, "snapshot");
-        TreeSet<NamespacedId> ids = new TreeSet<>(snapshot.baseValues().keySet());
-        snapshot.modifiers().forEach(modifier -> ids.add(modifier.attributeId()));
-        Map<NamespacedId, Double> result = new LinkedHashMap<>();
-        for (NamespacedId id : ids) {
-            result.put(id, evaluate(snapshot, id));
-        }
-        return Map.copyOf(result);
     }
 }
