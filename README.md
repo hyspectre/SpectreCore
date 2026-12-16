@@ -2,33 +2,79 @@
 
 SpectreCore is a content-agnostic RPG framework for Paper. It provides shared contracts and runtime infrastructure for independently configurable RPG systems. It contains no Hydev-specific content.
 
-## Project structure
+## Modules
 
-- `api`: stable platform-independent contracts and domain types.
-- `core-runtime`: shared runtime services, capability publication and lifecycle coordination.
-- `content-runtime`: immutable content snapshots and atomic generation replacement.
-- `event-runtime`: typed synchronous domain event dispatch.
-- `storage-sqlite`: asynchronous SQLite persistence with a bounded single-writer queue.
-- `platform-paper`: Paper entry point, asynchronous storage bootstrap and platform diagnostics.
+- `api`: platform-independent contracts, identifiers, player profiles and item models.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository and shared item-stack rules.
+- `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
+- `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
+- `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue and atomic compare-and-set.
+- `item-runtime`: typed item-definition parser and generation-based item catalog.
+- `platform-paper`: Paper entry point, async bootstrap, content reload and diagnostics.
 
 ## Requirements
 
 - Java 21
 - Paper 1.21.10
-- Gradle 9.x (CI currently uses the Gradle version supplied by setup-gradle)
+- Gradle 9.x
 
 ## Build
 
 ```bash
-gradle clean test
-gradle :platform-paper:build
+gradle clean test :platform-paper:build
 ```
 
-The Paper plugin artifact is produced by `platform-paper/build/libs` and includes SpectreCore runtime modules and SQLite JDBC. Paper API remains provided by the server.
+The packaged plugin JAR is produced in `platform-paper/build/libs`. It includes the SpectreCore runtime modules and SQLite JDBC; Paper API is provided by the server.
 
-## Runtime command
+CI runs all tests, builds the Paper plugin and uploads the JAR as a short-lived workflow artifact.
 
-`/spectrecore status` reports runtime state, persistence readiness and registry generations.
+## Content packs
+
+Place each pack in its own directory:
+
+```text
+plugins/SpectreCore/content-packs/
+  demo-rpg/
+    manifest.yml
+    definitions/
+      items/
+        copper_ore.yml
+```
+
+Minimal `manifest.yml`:
+
+```yaml
+id: demo:rpg
+version: 1.0.0
+minimum-engine-version: 0.1.0
+dependencies: {}
+required-capabilities: []
+optional-capabilities: []
+```
+
+Current item definition format:
+
+```yaml
+id: demo:copper_ore
+type: spectre:item
+schema-version: 1
+display-name: Copper Ore
+base-material: minecraft:raw_copper
+max-stack-size: 64
+tags:
+  - demo:material
+properties:
+  grade: common
+```
+
+Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
+
+Run `/spectrecore reload` to discover and validate packs off the server thread. A failed content reload preserves the previous active content snapshot. Item definitions are then projected into their own immutable catalog; an item-catalog failure does not corrupt the previous item catalog.
+
+## Runtime commands
+
+- `/spectrecore status`: runtime, storage, profile, content and item-catalog status.
+- `/spectrecore reload`: reload content packs and rebuild the item catalog.
 
 ## Engineering rules
 
@@ -37,8 +83,11 @@ The Paper plugin artifact is produced by `platform-paper/build/libs` and include
 - Use immutable snapshots for runtime-visible configuration.
 - Never perform blocking storage or file I/O on the server thread.
 - Keep lifecycle startup ordered and shutdown reversed.
+- Persist versioned data; do not use Java object serialization.
 - Add tests for contracts, failure paths and concurrency-sensitive behavior.
 
-## Current status
+## Current implementation status
 
-Early executable foundation. Paper bootstrap, lifecycle, event dispatch, capability registry, immutable content snapshots and SQLite persistence exist. RPG Engines, transaction ledger, content-pack parsing and SpectreScript are not implemented yet.
+The executable foundation includes Paper bootstrap, SQLite persistence, optimistic player-profile writes, capabilities, lifecycle coordination, event dispatch, content-pack loading, atomic content snapshots and typed item catalogs.
+
+The twelve planned RPG Engines are not all implemented yet. Production systems such as combat, equipment, economy, quests, dungeons, fishing and the SpectreScript execution runtime remain future implementation work. This repository is an active alpha, not a finished production release.
