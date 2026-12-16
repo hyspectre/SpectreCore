@@ -64,6 +64,9 @@ import dev.spectrecore.runtime.transaction.DefaultTransactionExecutor;
 import dev.spectrecore.social.DefaultPartyService;
 import dev.spectrecore.runtime.transaction.TransactionExecutor;
 import dev.spectrecore.api.social.PartyService;
+import dev.spectrecore.api.social.PartyId;
+import dev.spectrecore.api.id.PlayerId;
+import java.util.UUID;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -577,6 +580,22 @@ public final class SpectreCorePlugin extends JavaPlugin {
 
     private boolean executeCommand(
             CommandSender sender, Command command, String label, String[] args) {
+        if (args.length >= 1 && args[0].equalsIgnoreCase("party")) {
+            partyCommand(sender, args);
+            return true;
+        }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("dungeon")) {
+            dungeonCommand(sender, args);
+            return true;
+        }
+        if ((args.length == 1 && (args[0].equalsIgnoreCase("status")
+                || args[0].equalsIgnoreCase("reload")))
+                || (args.length >= 1 && args[0].equalsIgnoreCase("give"))) {
+            if (!sender.hasPermission("spectrecore.admin")) {
+                sender.sendMessage("You do not have permission to use this command.");
+                return true;
+            }
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
             sender.sendMessage("SpectreCore: " + (runtime != null ? runtime.state() : "STARTING"));
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
@@ -615,7 +634,148 @@ public final class SpectreCorePlugin extends JavaPlugin {
             giveItem(sender, args);
             return true;
         }
-        sender.sendMessage("Usage: /" + label + " <status|reload|give>");
+        sender.sendMessage("Usage: /" + label
+                + " <status|reload|give|party|dungeon>");
         return true;
+    }
+
+    private void partyCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command can only be used by a player.");
+            return;
+        }
+        if (parties == null) {
+            sender.sendMessage("The party service is not ready.");
+            return;
+        }
+        PlayerId playerId = new PlayerId(player.getUniqueId());
+        if (args.length < 2) {
+            sender.sendMessage("Usage: /spectrecore party <create|invite|accept|invites|leave|disband>");
+            return;
+        }
+        switch (args[1].toLowerCase(java.util.Locale.ROOT)) {
+            case "create" -> {
+                var result = parties.create(playerId);
+                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
+                        ? "Party created. Invite players with /spectrecore party invite <player>."
+                        : "Could not create party: " + result.status());
+            }
+            case "invite" -> {
+                if (args.length != 3) {
+                    sender.sendMessage("Usage: /spectrecore party invite <player>");
+                    return;
+                }
+                Player target = getServer().getPlayerExact(args[2]);
+                if (target == null) {
+                    sender.sendMessage("That player is not online.");
+                    return;
+                }
+                var result = parties.invite(playerId, new PlayerId(target.getUniqueId()));
+                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
+                        ? "Party invitation sent to " + target.getName() + "."
+                        : "Could not invite player: " + result.status());
+            }
+            case "invites" -> {
+                var invites = parties.invites(playerId);
+                if (invites.isEmpty()) {
+                    sender.sendMessage("You have no active party invitations.");
+                    return;
+                }
+                sender.sendMessage("Active party invitations:");
+                invites.forEach(invite -> sender.sendMessage(
+                        invite.partyId().value() + " — expires in "
+                                + invite.remaining().toSeconds() + "s. Accept with /spectrecore party accept <id>."));
+            }
+            case "accept" -> {
+                if (args.length != 3) {
+                    sender.sendMessage("Usage: /spectrecore party accept <party-id>");
+                    return;
+                }
+                try {
+                    var result = parties.accept(playerId, new PartyId(UUID.fromString(args[2])));
+                    sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
+                            ? "You joined the party."
+                            : "Could not join party: " + result.status());
+                } catch (IllegalArgumentException failure) {
+                    sender.sendMessage("Invalid party ID.");
+                }
+            }
+            case "leave" -> {
+                var result = parties.leave(playerId);
+                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
+                        ? "You left the party."
+                        : "Could not leave party: " + result.status());
+            }
+            case "disband" -> {
+                var result = parties.disband(playerId);
+                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
+                        ? "Party disbanded."
+                        : "Could not disband party: " + result.status());
+            }
+            default -> sender.sendMessage(
+                    "Usage: /spectrecore party <create|invite|accept|invites|leave|disband>");
+        }
+    }
+
+    private void dungeonCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command can only be used by a player.");
+            return;
+        }
+        if (parties == null || dungeonRuntime == null || dungeonRuns == null) {
+            sender.sendMessage("The dungeon service is not ready.");
+            return;
+        }
+        var party = parties.partyOf(new PlayerId(player.getUniqueId()));
+        if (party.isEmpty()) {
+            sender.sendMessage("You must be in a party to use dungeons.");
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage("Usage: /spectrecore dungeon <start <dungeon-id>|status|extract>");
+            return;
+        }
+        switch (args[1].toLowerCase(java.util.Locale.ROOT)) {
+            case "start" -> {
+                if (args.length != 3) {
+                    sender.sendMessage("Usage: /spectrecore dungeon start <dungeon-id>");
+                    return;
+                }
+                try {
+                    var result = dungeonRuntime.start(NamespacedId.parse(args[2]), party.orElseThrow());
+                    if (result.status() == dev.spectrecore.api.dungeon.DungeonOperationStatus.SUCCESS) {
+                        sender.sendMessage("Dungeon run started: " + result.run().orElseThrow().id().value());
+                    } else {
+                        sender.sendMessage("Could not start dungeon: " + result.status());
+                    }
+                } catch (IllegalArgumentException failure) {
+                    sender.sendMessage("Invalid dungeon ID.");
+                }
+            }
+            case "status" -> {
+                var run = dungeonRuns.activeRunForParty(party.orElseThrow().id());
+                if (run.isEmpty()) {
+                    sender.sendMessage("Your party has no active dungeon run.");
+                    return;
+                }
+                var snapshot = run.orElseThrow();
+                sender.sendMessage("Dungeon: " + snapshot.dungeonId());
+                sender.sendMessage("Run: " + snapshot.id().value());
+                sender.sendMessage("Stage: " + (snapshot.stageIndex() + 1));
+                sender.sendMessage("Time remaining: " + snapshot.remaining().toSeconds() + "s");
+                sender.sendMessage("Objective progress: " + snapshot.objectiveProgress());
+            }
+            case "extract" -> {
+                var run = dungeonRuns.activeRunForParty(party.orElseThrow().id());
+                if (run.isEmpty()) {
+                    sender.sendMessage("Your party has no active dungeon run.");
+                    return;
+                }
+                var result = dungeonRuns.extract(run.orElseThrow().id());
+                sender.sendMessage("Dungeon extraction: " + result.status());
+            }
+            default -> sender.sendMessage(
+                    "Usage: /spectrecore dungeon <start <dungeon-id>|status|extract>");
+        }
     }
 }
