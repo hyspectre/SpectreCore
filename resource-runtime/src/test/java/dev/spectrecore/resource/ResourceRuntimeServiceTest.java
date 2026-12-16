@@ -81,4 +81,53 @@ class ResourceRuntimeServiceTest {
 
         assertEquals(0, service.snapshot().generation());
     }
+
+    @Test
+    void duplicateTargetAssignmentRejectsWholeCandidateAndPreservesPreviousCatalog() {
+        NamespacedId oreId = NamespacedId.parse("demo:ore");
+        ItemDefinition ore = new ItemDefinition(
+                oreId, "Ore", Optional.empty(), 64, java.util.Set.of(), Map.of());
+        ItemCatalog items = () -> new ItemCatalogSnapshot(1, Map.of(oreId, ore));
+        ResourceRuntimeService service = new ResourceRuntimeService(
+                new ResourceDefinitionParser(), items,
+                (table, catalog, random) -> java.util.List.of(),
+                new dev.spectrecore.runtime.cooldown.DefaultCooldownService(),
+                java.util.random.RandomGenerator::getDefault);
+
+        ContentDefinition first = resourceDefinition("demo:first", "minecraft:stone");
+        var loaded = service.reload(new ContentSnapshot(1, Map.of(first.id(), first)));
+        assertTrue(loaded.successful());
+
+        ContentDefinition second = resourceDefinition("demo:second", "minecraft:stone");
+        var rejected = service.reload(new ContentSnapshot(2, Map.of(
+                first.id(), first, second.id(), second)));
+
+        assertFalse(rejected.successful());
+        assertEquals(1, service.snapshot().generation());
+        assertTrue(service.snapshot().definitions().containsKey(first.id()));
+        assertFalse(service.snapshot().definitions().containsKey(second.id()));
+        assertEquals(1, service.forTarget(
+                dev.spectrecore.api.resource.ResourceKind.MINING,
+                NamespacedId.parse("minecraft:stone")).size());
+    }
+
+    private static ContentDefinition resourceDefinition(String id, String target) {
+        NamespacedId resourceId = NamespacedId.parse(id);
+        return new ContentDefinition(
+                resourceId, NamespacedId.parse("spectre:resource"),
+                NamespacedId.parse("demo:pack"), 1, """
+                id: %s
+                type: spectre:resource
+                kind: mining
+                targets:
+                  - %s
+                loot-table:
+                  id: demo:loot
+                  entries:
+                    - item: demo:ore
+                      weight: 1
+                      min: 1
+                      max: 1
+                """.formatted(id, target));
+    }
 }
