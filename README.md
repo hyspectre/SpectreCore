@@ -109,6 +109,28 @@ levels:
 
 The `levels` list contains cumulative XP thresholds: its first entry is level one at zero XP, and each subsequent entry unlocks the next level.
 
+Recipe:
+
+```yaml
+id: demo:planks
+type: spectre:recipe
+schema-version: 1
+category: crafting
+maximum-crafts: 8
+ingredients:
+  - item: demo:wood
+    amount: 2
+    consumed: true
+  - item: demo:hammer
+    amount: 1
+    consumed: false
+outputs:
+  - item: demo:plank
+    amount: 4
+```
+
+Ingredients marked `consumed: false` act as catalysts. The planner validates available stacks, calculates multi-craft consumption and output capacity, then returns a revisioned inventory plan without mutating the supplied snapshot.
+
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
 Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
