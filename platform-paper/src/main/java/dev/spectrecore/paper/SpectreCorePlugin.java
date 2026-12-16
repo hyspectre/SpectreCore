@@ -30,6 +30,8 @@ import dev.spectrecore.item.ItemDefinitionParser;
 import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
+import dev.spectrecore.paper.player.PlayerProfileManager;
+import dev.spectrecore.paper.player.PlayerProfileListener;
 import dev.spectrecore.progression.ProgressionDefinitionParser;
 import dev.spectrecore.progression.ProgressionRuntimeService;
 import dev.spectrecore.resource.ResourceDefinitionParser;
@@ -97,6 +99,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private AdventureRuntimeService adventureRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
+    private PlayerProfileManager profileManager;
     private EconomyService economy;
     private ProgressionService progression;
     private TransactionExecutor transactions;
@@ -178,6 +181,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 statusEffects = new DefaultStatusEffectService();
                 transactions = new DefaultTransactionExecutor(storage);
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
+                profileManager = new PlayerProfileManager(SpectreCorePlugin.this, playerProfiles);
                 economy = new DefaultEconomyService(storage, transactions);
                 progression = new DefaultProgressionService(storage, transactions);
                 progressionRuntime = new ProgressionRuntimeService(
@@ -268,7 +272,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        getLogger().info("SpectreCore runtime started; SQLite persistence is ready.");
+        getServer().getPluginManager().registerEvents(new PlayerProfileListener(profileManager), this);
+        getLogger().info("SpectreCore runtime started; SQLite persistence and player profiles are ready.");
         reloadContent(null);
     }
 
@@ -502,15 +507,24 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 getLogger().severe("SpectreCore shutdown encountered errors: " + failure.getMessage());
             }
         }
+        PlayerProfileManager currentProfiles = profileManager;
+        profileManager = null;
         SqliteStorageProvider currentStorage = storage;
         storage = null;
-        if (currentStorage != null) {
-            currentStorage.closeAsync().whenComplete((ignored, failure) -> {
-                if (failure != null) {
-                    getLogger().severe("SQLite shutdown failed: " + failure.getMessage());
-                }
-            });
-        }
+        CompletionStage<Void> profileFlush = currentProfiles == null
+                ? CompletableFuture.completedFuture(null) : currentProfiles.flush();
+        profileFlush.whenComplete((ignored, flushFailure) -> {
+            if (flushFailure != null) {
+                getLogger().severe("Player profile flush failed: " + flushFailure.getMessage());
+            }
+            if (currentStorage != null) {
+                currentStorage.closeAsync().whenComplete((closed, closeFailure) -> {
+                    if (closeFailure != null) {
+                        getLogger().severe("SQLite shutdown failed: " + closeFailure.getMessage());
+                    }
+                });
+            }
+        });
         getLogger().info("SpectreCore runtime stopped.");
     }
 
@@ -542,6 +556,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Quests: "
                     + (adventureRuntime != null ? adventureRuntime.snapshot().quests().size() : 0));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Loaded profiles: " + (profileManager != null ? profileManager.loadedCount() : 0));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Progression tracks: "
                     + (progressionRuntime != null ? progressionRuntime.snapshot().tracks().size() : 0));
