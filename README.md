@@ -185,6 +185,20 @@ objectives:
 
 Quest progress advances only when an event type and target ID match an objective. Objective progress, revision and the idempotency ledger entry are committed atomically. A quest completes when every objective reaches its required amount.
 
+Activity:
+
+```yaml
+id: demo:race
+type: spectre:activity
+schema-version: 1
+minimum-participants: 2
+maximum-participants: 8
+maximum-duration-seconds: 600
+scoring-mode: time
+```
+
+Activity runs enforce participant and duration bounds, maintain per-player scores, reject duplicate score events and expire using monotonic time. The scoring service is ready for race, minigame and competition adapters; Paper event scoring and leaderboards are not wired yet.
+
 Dungeon:
 
 ```yaml

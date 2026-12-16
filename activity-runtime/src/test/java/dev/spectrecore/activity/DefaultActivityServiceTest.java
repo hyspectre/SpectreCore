@@ -41,6 +41,8 @@ class DefaultActivityServiceTest {
                 service.recordScore(runId, first, 10, eventId).status());
         assertEquals(ActivityOperationStatus.DUPLICATE_EVENT,
                 service.recordScore(runId, first, 10, eventId).status());
+        assertEquals(ActivityOperationStatus.NOT_PARTICIPANT,
+                service.recordScore(runId, player(), 5, TransactionId.create()).status());
         assertEquals(10, service.find(runId).orElseThrow().scores().get(first));
 
         assertEquals(ActivityOperationStatus.SUCCESS, service.finish(runId).status());
