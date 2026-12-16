@@ -639,6 +639,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
             questCommand(sender, args);
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("progression")) {
+            progressionCommand(sender, args);
+            return true;
+        }
         if ((args.length == 1 && (args[0].equalsIgnoreCase("status")
                 || args[0].equalsIgnoreCase("reload")))
                 || (args.length >= 1 && args[0].equalsIgnoreCase("give"))) {
@@ -688,7 +692,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return true;
         }
         sender.sendMessage("Usage: /" + label
-                + " <status|reload|give|craft|party|dungeon|quest>");
+                + " <status|reload|give|craft|party|dungeon|quest|progression>");
         return true;
     }
 
@@ -803,6 +807,99 @@ public final class SpectreCorePlugin extends JavaPlugin {
             default -> sender.sendMessage(
                     "Usage: /spectrecore party <create|invite|accept|invites|leave|disband>");
         }
+    }
+
+    private void progressionCommand(CommandSender sender, String[] args) {
+        if (progression == null || progressionRuntime == null) {
+            sender.sendMessage("The progression service is not ready.");
+            return;
+        }
+        if (args.length >= 2 && args[1].equalsIgnoreCase("grant")) {
+            if (!sender.hasPermission("spectrecore.admin")) {
+                sender.sendMessage("You do not have permission to grant experience.");
+                return;
+            }
+            if (args.length != 5) {
+                sender.sendMessage("Usage: /spectrecore progression grant <player> <track-id> <xp>");
+                return;
+            }
+            Player target = getServer().getPlayerExact(args[2]);
+            if (target == null) {
+                sender.sendMessage("That player is not online.");
+                return;
+            }
+            NamespacedId trackId;
+            long experience;
+            try {
+                trackId = NamespacedId.parse(args[3]);
+                experience = Long.parseLong(args[4]);
+            } catch (IllegalArgumentException failure) {
+                sender.sendMessage("Invalid track ID or experience amount.");
+                return;
+            }
+            var track = progressionRuntime.find(trackId).orElse(null);
+            if (track == null || experience < 1 || experience > 1_000_000_000_000L) {
+                sender.sendMessage("Unknown track or experience amount outside supported bounds.");
+                return;
+            }
+            progression.grant(new PlayerId(target.getUniqueId()), track,
+                    experience, dev.spectrecore.api.id.TransactionId.create())
+                    .whenComplete((result, failure) -> {
+                        try {
+                            getServer().getScheduler().runTask(this, () -> {
+                                if (failure != null) {
+                                    sender.sendMessage("Experience grant failed: " + failure.getMessage());
+                                } else {
+                                    sender.sendMessage("Granted " + experience + " XP in " + trackId
+                                            + " to " + target.getName() + ".");
+                                    target.sendMessage("You gained " + experience + " XP in " + trackId + ".");
+                                }
+                            });
+                        } catch (RuntimeException schedulingFailure) {
+                            getLogger().warning("Could not schedule progression grant result: "
+                                    + schedulingFailure.getMessage());
+                        }
+                    });
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Usage: /spectrecore progression <track-id>");
+            return;
+        }
+        if (args.length != 2) {
+            sender.sendMessage("Usage: /spectrecore progression <track-id>");
+            return;
+        }
+        NamespacedId trackId;
+        try {
+            trackId = NamespacedId.parse(args[1]);
+        } catch (IllegalArgumentException failure) {
+            sender.sendMessage("Invalid progression track ID.");
+            return;
+        }
+        var track = progressionRuntime.find(trackId).orElse(null);
+        if (track == null) {
+            sender.sendMessage("Unknown progression track: " + trackId);
+            return;
+        }
+        progression.state(new PlayerId(player.getUniqueId()), track).whenComplete((snapshot, failure) -> {
+            try {
+                getServer().getScheduler().runTask(this, () -> {
+                    if (failure != null) {
+                        player.sendMessage("Could not load progression: " + failure.getMessage());
+                        return;
+                    }
+                    player.sendMessage("Progression: " + trackId);
+                    player.sendMessage("Level: " + snapshot.level());
+                    player.sendMessage("Experience: " + snapshot.experience());
+                    player.sendMessage("XP to next level: "
+                            + track.experienceToNextLevel(snapshot.experience()));
+                });
+            } catch (RuntimeException schedulingFailure) {
+                getLogger().warning("Could not schedule progression state result: "
+                        + schedulingFailure.getMessage());
+            }
+        });
     }
 
     private void questCommand(CommandSender sender, String[] args) {
