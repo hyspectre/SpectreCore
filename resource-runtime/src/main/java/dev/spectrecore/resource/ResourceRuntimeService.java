@@ -119,6 +119,14 @@ public final class ResourceRuntimeService implements ResourceService {
         return new ResourceReloadResult(true, candidate, List.of());
     }
 
+    /** Allocation-free target probe for high-frequency Paper event paths. */
+    public boolean hasTarget(
+            dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(target, "target");
+        return current.get().targets().containsKey(new TargetKey(kind, target));
+    }
+
     public List<ResourceDefinition> forTarget(
             dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
         Objects.requireNonNull(kind, "kind");
