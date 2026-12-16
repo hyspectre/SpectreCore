@@ -1,6 +1,7 @@
 package dev.spectrecore.equipment;
 
 import dev.spectrecore.api.attribute.AttributeModifier;
+import dev.spectrecore.api.attribute.AttributeSnapshot;
 import dev.spectrecore.api.equipment.EquipmentCatalog;
 import dev.spectrecore.api.equipment.EquipmentCatalogSnapshot;
 import dev.spectrecore.api.equipment.EquipmentReloadResult;
@@ -18,6 +19,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Content-backed reforge and reforge-stone catalog. */
@@ -106,6 +110,30 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
             return new ReforgeResult(ReforgeStatus.INVALID_STONE, Optional.empty());
         }
         return equipment.applyReforge(item, itemDefinition, stone, stoneDefinition, stoneRule, reforge);
+    }
+
+    public AttributeSnapshot withEquipmentModifiers(
+            AttributeSnapshot base, List<ItemInstance> equippedItems) {
+        Objects.requireNonNull(base, "base");
+        Objects.requireNonNull(equippedItems, "equippedItems");
+        List<AttributeModifier> combined = new ArrayList<>(base.modifiers());
+        Set<UUID> instanceIds = new HashSet<>();
+        for (int slot = 0; slot < equippedItems.size(); slot++) {
+            ItemInstance item = Objects.requireNonNull(equippedItems.get(slot), "equipped item");
+            if (item.instanceId().isPresent() && !instanceIds.add(item.instanceId().orElseThrow())) {
+                throw new IllegalArgumentException("The same unique equipment instance appears more than once");
+            }
+            String identity = item.instanceId().map(UUID::toString).orElse("slot-" + slot);
+            for (AttributeModifier modifier : modifiersFor(item)) {
+                NamespacedId derivedId = NamespacedId.parse(
+                        "spectre:equipment." + identity + "." + modifier.id().namespace()
+                                + "." + modifier.id().value());
+                combined.add(new AttributeModifier(
+                        derivedId, modifier.attributeId(), modifier.operation(),
+                        modifier.amount(), modifier.priority()));
+            }
+        }
+        return new AttributeSnapshot(base.generation(), base.baseValues(), combined);
     }
 
     public List<AttributeModifier> modifiersFor(ItemInstance item) {
