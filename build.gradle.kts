@@ -6,7 +6,7 @@ allprojects {
     group = "dev.spectrecore"
     version = "0.1.0-alpha"
     repositories {
-        // Google-hosted Maven Central mirror reduces exposure to transient Central throttling.
+        maven { url = uri("https://repo.papermc.io/repository/maven-public/") }
         maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
