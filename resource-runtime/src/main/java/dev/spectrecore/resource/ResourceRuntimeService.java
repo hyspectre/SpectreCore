@@ -28,7 +28,13 @@ import java.util.function.Supplier;
 public final class ResourceRuntimeService implements ResourceService {
     private static final NamespacedId RESOURCE_TYPE = NamespacedId.parse("spectre:resource");
 
-    private record RuntimeView(ResourceCatalogSnapshot snapshot, ResourceService service) {
+    private record TargetKey(dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
+    }
+
+    private record RuntimeView(
+            ResourceCatalogSnapshot snapshot,
+            ResourceService service,
+            Map<TargetKey, ResourceDefinition> targets) {
     }
 
     private final ResourceDefinitionParser parser;
@@ -51,7 +57,7 @@ public final class ResourceRuntimeService implements ResourceService {
         this.randomFactory = Objects.requireNonNull(randomFactory, "randomFactory");
         ResourceCatalogSnapshot empty = new ResourceCatalogSnapshot(0, Map.of());
         current = new AtomicReference<>(new RuntimeView(empty,
-                new DefaultResourceService(Map.of(), items, loot, cooldowns, randomFactory)));
+                new DefaultResourceService(Map.of(), items, loot, cooldowns, randomFactory), Map.of()));
     }
 
     public ResourceCatalogSnapshot snapshot() {
@@ -67,7 +73,7 @@ public final class ResourceRuntimeService implements ResourceService {
         }
 
         Map<NamespacedId, ResourceDefinition> definitions = new TreeMap<>();
-        Map<String, NamespacedId> targetOwners = new java.util.HashMap<>();
+        Map<TargetKey, ResourceDefinition> targetIndex = new java.util.HashMap<>();
         List<String> errors = new ArrayList<>();
         try {
             content.definitions().values().stream()
@@ -81,11 +87,11 @@ public final class ResourceRuntimeService implements ResourceService {
                             }
                         }
                         for (NamespacedId target : resource.targets()) {
-                            String key = resource.kind() + ":" + target;
-                            NamespacedId previousOwner = targetOwners.putIfAbsent(key, resource.id());
+                            TargetKey key = new TargetKey(resource.kind(), target);
+                            ResourceDefinition previousOwner = targetIndex.putIfAbsent(key, resource);
                             if (previousOwner != null) {
                                 throw new ContentPackException("Resource target " + target + " for "
-                                        + resource.kind() + " is already assigned to " + previousOwner);
+                                        + resource.kind() + " is already assigned to " + previousOwner.id());
                             }
                         }
                         definitions.put(resource.id(), resource);
@@ -100,7 +106,7 @@ public final class ResourceRuntimeService implements ResourceService {
         ResourceCatalogSnapshot candidate = new ResourceCatalogSnapshot(content.generation(), definitions);
         ResourceService service = new DefaultResourceService(
                 definitions, items, loot, cooldowns, randomFactory);
-        RuntimeView replacement = new RuntimeView(candidate, service);
+        RuntimeView replacement = new RuntimeView(candidate, service, Map.copyOf(targetIndex));
         if (!current.compareAndSet(previous, replacement)) {
             return new ResourceReloadResult(false, current.get().snapshot(),
                     List.of("Resource catalog changed during reload; candidate was not installed"));
@@ -112,9 +118,8 @@ public final class ResourceRuntimeService implements ResourceService {
             dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(target, "target");
-        return current.get().snapshot().definitions().values().stream()
-                .filter(definition -> definition.kind() == kind && definition.targets().contains(target))
-                .toList();
+        ResourceDefinition definition = current.get().targets().get(new TargetKey(kind, target));
+        return definition == null ? List.of() : List.of(definition);
     }
 
     @Override
