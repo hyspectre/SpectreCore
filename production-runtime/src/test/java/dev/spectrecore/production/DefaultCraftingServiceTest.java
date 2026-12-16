@@ -92,4 +92,24 @@ class DefaultCraftingServiceTest {
         assertEquals(CraftingPlanStatus.SUCCESS, plan.status());
         assertEquals(1, plan.updatedInventory().orElseThrow().slots().get(0).orElseThrow().amount());
     }
+    @Test
+    void neverAllocatesOutputsIntoOpaqueOccupiedSlots() {
+        RecipeDefinition recipe = new RecipeDefinition(
+                NamespacedId.parse("demo:planks"), RecipeCategory.CRAFTING,
+                List.of(new IngredientRequirement(WOOD, 1, true)),
+                List.of(new RecipeOutput(PLANK, 1)), 1);
+        InventorySnapshot inventory = new InventorySnapshot(
+                new PlayerId(UUID.randomUUID()), 0,
+                List.of(Optional.of(ItemInstance.stack(WOOD, 1)), Optional.empty(), Optional.empty()),
+                Set.of(1));
+
+        var plan = new DefaultCraftingService().plan(recipe, inventory, 1, catalog());
+
+        assertEquals(CraftingPlanStatus.SUCCESS, plan.status());
+        InventorySnapshot updated = plan.updatedInventory().orElseThrow();
+        assertTrue(updated.slots().get(1).isEmpty());
+        assertTrue(updated.opaqueSlots().contains(1));
+        assertEquals(PLANK, updated.slots().get(2).orElseThrow().definitionId());
+    }
+
 }
