@@ -48,6 +48,10 @@ public final class ProductionRuntimeService implements RecipeCatalog {
             return new RecipeReloadResult(false, previous,
                     List.of("Recipe catalog cannot move backwards or reload the same generation"));
         }
+        if (items.snapshot().generation() != content.generation()) {
+            return new RecipeReloadResult(false, previous,
+                    List.of("Recipe definitions require the matching item catalog generation"));
+        }
 
         Map<NamespacedId, RecipeDefinition> recipes = new TreeMap<>();
         List<String> errors = new ArrayList<>();
@@ -87,6 +91,10 @@ public final class ProductionRuntimeService implements RecipeCatalog {
     }
 
     public CraftingPlan plan(NamespacedId recipeId, InventorySnapshot inventory, int crafts) {
+        if (items.snapshot().generation() != current.get().generation()) {
+            return new CraftingPlan(CraftingPlanStatus.INVALID_RECIPE, crafts,
+                    java.util.Optional.empty(), "Item and recipe catalogs are on different generations.");
+        }
         RecipeDefinition recipe = find(recipeId).orElse(null);
         if (recipe == null) {
             return new CraftingPlan(CraftingPlanStatus.INVALID_RECIPE, crafts,

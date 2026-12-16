@@ -69,7 +69,8 @@ public final class PaperResourceListener implements Listener {
                 kind,
                 target,
                 heldTool(event.getPlayer()));
-        if (result.status() == ResourceActionStatus.UNKNOWN_RESOURCE) {
+        if (result.status() == ResourceActionStatus.UNKNOWN_RESOURCE
+                || result.status() == ResourceActionStatus.INVALID_DEFINITION) {
             return;
         }
         if (result.status() != ResourceActionStatus.SUCCESS) {
@@ -102,7 +103,8 @@ public final class PaperResourceListener implements Listener {
                 ResourceKind.FISHING,
                 target,
                 heldTool(event.getPlayer()));
-        if (result.status() == ResourceActionStatus.UNKNOWN_RESOURCE) {
+        if (result.status() == ResourceActionStatus.UNKNOWN_RESOURCE
+                || result.status() == ResourceActionStatus.INVALID_DEFINITION) {
             return;
         }
         event.setCancelled(true);

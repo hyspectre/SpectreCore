@@ -54,6 +54,10 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
             return new EquipmentReloadResult(false, previous,
                     List.of("Equipment catalog cannot move backwards or reload the same generation"));
         }
+        if (items.snapshot().generation() != content.generation()) {
+            return new EquipmentReloadResult(false, previous,
+                    List.of("Equipment definitions require the matching item catalog generation"));
+        }
         Map<NamespacedId, ReforgeDefinition> reforges = new TreeMap<>();
         Map<NamespacedId, dev.spectrecore.api.equipment.ReforgeStoneDefinition> stones = new TreeMap<>();
         List<String> errors = new ArrayList<>();
@@ -95,6 +99,9 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
 
     public ReforgeResult applyReforge(ItemInstance item, ItemInstance stone) {
         Objects.requireNonNull(item, "item");
+        if (items.snapshot().generation() != current.get().generation()) {
+            return new ReforgeResult(ReforgeStatus.INVALID_EQUIPMENT, Optional.empty());
+        }
         Objects.requireNonNull(stone, "stone");
         var stoneRule = findStone(stone.definitionId()).orElse(null);
         var itemDefinition = items.find(item.definitionId()).orElse(null);

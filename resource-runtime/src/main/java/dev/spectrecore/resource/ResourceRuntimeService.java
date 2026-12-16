@@ -71,6 +71,10 @@ public final class ResourceRuntimeService implements ResourceService {
             return new ResourceReloadResult(false, previous.snapshot(),
                     List.of("Resource catalog cannot move backwards or reload the same generation"));
         }
+        if (items.snapshot().generation() != content.generation()) {
+            return new ResourceReloadResult(false, previous.snapshot(),
+                    List.of("Resource definitions require the matching item catalog generation"));
+        }
 
         Map<NamespacedId, ResourceDefinition> definitions = new TreeMap<>();
         Map<TargetKey, ResourceDefinition> targetIndex = new java.util.HashMap<>();
@@ -133,6 +137,10 @@ public final class ResourceRuntimeService implements ResourceService {
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(tool, "tool");
         RuntimeView view = current.get();
+        if (items.snapshot().generation() != view.snapshot().generation()) {
+            return new ResourceActionResult(
+                    ResourceActionStatus.INVALID_DEFINITION, List.of(), java.time.Duration.ZERO);
+        }
         ResourceDefinition definition = view.targets().get(new TargetKey(kind, target));
         if (definition == null) {
             return new ResourceActionResult(
@@ -144,6 +152,11 @@ public final class ResourceRuntimeService implements ResourceService {
     @Override
     public ResourceActionResult gather(
             PlayerId playerId, NamespacedId resourceId, Optional<ItemInstance> tool) {
-        return current.get().service().gather(playerId, resourceId, tool);
+        RuntimeView view = current.get();
+        if (items.snapshot().generation() != view.snapshot().generation()) {
+            return new ResourceActionResult(
+                    ResourceActionStatus.INVALID_DEFINITION, List.of(), java.time.Duration.ZERO);
+        }
+        return view.service().gather(playerId, resourceId, tool);
     }
 }
