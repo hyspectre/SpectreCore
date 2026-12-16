@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.spectrecore.api.attribute.AttributeModifier;
+import dev.spectrecore.api.attribute.AttributeOperation;
 import dev.spectrecore.api.attribute.AttributeSnapshot;
 import dev.spectrecore.api.combat.CombatDamageType;
 import dev.spectrecore.api.combat.CombatRuleSet;
@@ -57,6 +59,23 @@ class DefaultCombatServiceTest {
         assertTrue(result.critical());
         assertEquals(20.0, result.modifiedDamage());
         assertEquals(20.0, result.finalDamage());
+    }
+
+    @Test
+    void ignoresUnrelatedAttributesWhenResolvingDamage() {
+        NamespacedId unrelated = NamespacedId.parse("spectre:attribute.unrelated");
+        var attacker = new CombatantSnapshot(CombatantId.create(),
+                new AttributeSnapshot(1, Map.of(ATTACK, 1.0), List.of(
+                        new AttributeModifier(NamespacedId.parse("demo:overflow"), unrelated,
+                                AttributeOperation.MULTIPLY_TOTAL, 1_000_000.0, 0))));
+        var target = new CombatantSnapshot(CombatantId.create(),
+                new AttributeSnapshot(1, Map.of(), List.of()));
+        var request = new DamageRequest(attacker, target, 7.0, CombatDamageType.TRUE);
+
+        var result = new DefaultCombatService(
+                new DefaultAttributeService(), CombatRuleSet.defaults()).resolve(request, new Random(1));
+
+        assertEquals(7.0, result.finalDamage());
     }
 
     @Test
