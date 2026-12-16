@@ -148,8 +148,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         try {
+            String configuredCurrency = getConfig().getString(
+                    "economy.default-currency", "spectre:coin");
             defaultCurrency = NamespacedId.parse(
-                    getConfig().getString("economy.default-currency", "spectre:coin"));
+                    configuredCurrency == null ? "spectre:coin" : configuredCurrency);
         } catch (IllegalArgumentException failure) {
             getLogger().severe("Invalid economy.default-currency setting: " + failure.getMessage());
             getServer().getPluginManager().disablePlugin(this);
