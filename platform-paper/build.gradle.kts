@@ -14,6 +14,8 @@ tasks.processResources {
 }
 
 tasks.jar {
+    // The runtime configuration carries the project-jar build dependencies.
+    dependsOn(configurations.runtimeClasspath)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from({
         configurations.runtimeClasspath.get()
