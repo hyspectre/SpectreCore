@@ -88,7 +88,8 @@ public final class ContentDefinitionLoader {
         }
         Object idValue = fields.get("id");
         Object typeValue = fields.get("type");
-        Object schemaValue = fields.getOrDefault("schema-version", 1);
+        Object schemaValue = fields.containsKey("schema-version")
+                ? fields.get("schema-version") : Integer.valueOf(1);
         if (!(idValue instanceof String idText) || !(typeValue instanceof String typeText)) {
             throw new ContentPackException("Definition requires string 'id' and 'type': " + source);
         }
