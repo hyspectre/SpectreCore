@@ -55,7 +55,7 @@ public final class PaperResourceListener implements Listener {
         Material material = event.getBlock().getType();
         ResourceKind kind = blockKind(event);
         NamespacedId target = NamespacedId.parse(material.getKey().toString());
-        if (resources.forTarget(kind, target).isEmpty()) {
+        if (!resources.hasTarget(kind, target)) {
             return;
         }
         if (event.getBlock().getBlockData() instanceof Ageable crop
