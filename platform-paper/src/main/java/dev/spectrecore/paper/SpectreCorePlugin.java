@@ -1,6 +1,11 @@
 package dev.spectrecore.paper;
 
 import dev.spectrecore.api.capability.CapabilityStatus;
+import dev.spectrecore.api.activity.ActivityReloadResult;
+import dev.spectrecore.api.activity.ActivityService;
+import dev.spectrecore.activity.ActivityDefinitionParser;
+import dev.spectrecore.activity.ActivityRuntimeService;
+import dev.spectrecore.activity.DefaultActivityService;
 import dev.spectrecore.api.combat.CombatService;
 import dev.spectrecore.api.combat.CombatRuleSet;
 import dev.spectrecore.api.combat.StatusEffectService;
@@ -109,6 +114,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private AdventureRuntimeService adventureRuntime;
     private DungeonService dungeonRuns;
     private DungeonRuntimeService dungeonRuntime;
+    private ActivityService activityService;
+    private ActivityRuntimeService activityRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
     private PlayerProfileManager profileManager;
@@ -129,7 +136,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             RecipeReloadResult recipes,
             EquipmentReloadResult equipment,
             QuestReloadResult quests,
-            DungeonReloadResult dungeons) {
+            DungeonReloadResult dungeons,
+            ActivityReloadResult activities) {
     }
 
     @Override
@@ -203,6 +211,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 adventureRuntime = new AdventureRuntimeService(new QuestDefinitionParser(), questService);
                 dungeonRuns = new DefaultDungeonService();
                 dungeonRuntime = new DungeonRuntimeService(new DungeonDefinitionParser(), dungeonRuns);
+                activityService = new DefaultActivityService();
+                activityRuntime = new ActivityRuntimeService(new ActivityDefinitionParser(), activityService);
                 cooldowns = new DefaultCooldownService();
                 loot = new DefaultLootService();
                 contentRuntime = new ContentRuntimeService(
@@ -242,6 +252,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:dungeon.runtime"), CapabilityStatus.DEGRADED);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:activity.runtime"), CapabilityStatus.DEGRADED);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
@@ -271,6 +283,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 questService = null;
                 dungeonRuntime = null;
                 dungeonRuns = null;
+                activityRuntime = null;
+                activityService = null;
                 itemAdapter = null;
                 playerProfiles = null;
                 economy = null;
@@ -307,10 +321,12 @@ public final class SpectreCorePlugin extends JavaPlugin {
         EquipmentRuntimeService equipmentService = equipmentRuntime;
         AdventureRuntimeService adventureService = adventureRuntime;
         DungeonRuntimeService dungeonService = dungeonRuntime;
+        ActivityRuntimeService activityCatalogService = activityRuntime;
         DefaultCapabilityRegistry capabilityRegistry = capabilities;
         if (contentService == null || itemService == null || resourceService == null
                 || progressionService == null || productionService == null
                 || equipmentService == null || adventureService == null || dungeonService == null
+                || activityCatalogService == null
                 || capabilityRegistry == null || shuttingDown.get()) {
             if (requester != null) {
                 requester.sendMessage("SpectreCore is not ready yet.");
@@ -343,8 +359,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     ? adventureService.reload(contentResult.snapshot()) : null;
             DungeonReloadResult dungeonResult = contentResult.successful()
                     ? dungeonService.reload(contentResult.snapshot()) : null;
+            ActivityReloadResult activityResult = contentResult.successful()
+                    ? activityCatalogService.reload(contentResult.snapshot()) : null;
             return new ReloadBundle(contentResult, itemResult, resourceResult, progressionResult,
-                    recipeResult, equipmentResult, questResult, dungeonResult);
+                    recipeResult, equipmentResult, questResult, dungeonResult, activityResult);
         }).whenComplete((bundle, failure) -> {
             contentReloading.set(false);
             if (shuttingDown.get()) {
@@ -462,6 +480,20 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         }
                     }
                     int dungeonCount = dungeonRuntime.snapshot().dungeons().size();
+                    ActivityReloadResult activityResult = bundle.activities();
+                    if (activityResult == null) {
+                        capabilityRegistry.setStatus(
+                                NamespacedId.parse("spectre:activity.runtime"), CapabilityStatus.DEGRADED);
+                    } else {
+                        capabilityRegistry.setStatus(
+                                NamespacedId.parse("spectre:activity.runtime"),
+                                activityResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                        if (!activityResult.successful()) {
+                            activityResult.errors().forEach(error ->
+                                    getLogger().warning("Activity engine: " + error));
+                        }
+                    }
+                    int activityCount = activityRuntime.snapshot().activities().size();
                     getLogger().info("Loaded " + contentResult.loadedPacks().size()
                             + " content packs; content generation " + contentResult.snapshot().generation()
                             + ", item definitions " + itemResult.snapshot().definitions().size()
@@ -470,14 +502,16 @@ public final class SpectreCorePlugin extends JavaPlugin {
                             + ", recipes " + recipeCount
                             + ", reforges " + reforgeCount
                             + ", quests " + questCount
-                            + ", dungeons " + dungeonCount + ".");
+                            + ", dungeons " + dungeonCount
+                            + ", activities " + activityCount + ".");
                     if (requester != null) {
                         requester.sendMessage("Content reloaded: " + contentResult.loadedPacks().size()
                                 + " packs; " + itemResult.snapshot().definitions().size()
                                 + " items; " + resourceCount + " resources; "
                                 + progressionCount + " progression tracks; "
                                 + recipeCount + " recipes; " + reforgeCount + " reforges; "
-                                + questCount + " quests; " + dungeonCount + " dungeons.");
+                                + questCount + " quests; " + dungeonCount
+                                + " dungeons; " + activityCount + " activities.");
                     }
                 });
             } catch (RuntimeException schedulingFailure) {
@@ -612,6 +646,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     + (adventureRuntime != null ? adventureRuntime.snapshot().quests().size() : 0));
             sender.sendMessage("Dungeons: "
                     + (dungeonRuntime != null ? dungeonRuntime.snapshot().dungeons().size() : 0));
+            sender.sendMessage("Activities: "
+                    + (activityRuntime != null ? activityRuntime.snapshot().activities().size() : 0));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Loaded profiles: " + (profileManager != null ? profileManager.loadedCount() : 0));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));

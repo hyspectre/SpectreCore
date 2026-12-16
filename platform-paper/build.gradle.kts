@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":social-runtime"))
     implementation(project(":adventure-runtime"))
     implementation(project(":dungeon-runtime"))
+    implementation(project(":activity-runtime"))
 }
 
 tasks.processResources {
