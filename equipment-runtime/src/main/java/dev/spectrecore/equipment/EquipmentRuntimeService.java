@@ -95,8 +95,11 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
         var stoneRule = findStone(stone.definitionId()).orElse(null);
         var itemDefinition = items.find(item.definitionId()).orElse(null);
         var stoneDefinition = items.find(stone.definitionId()).orElse(null);
-        if (stoneRule == null || itemDefinition == null || stoneDefinition == null) {
+        if (stoneRule == null || stoneDefinition == null) {
             return new ReforgeResult(ReforgeStatus.INVALID_STONE, Optional.empty());
+        }
+        if (itemDefinition == null) {
+            return new ReforgeResult(ReforgeStatus.INVALID_EQUIPMENT, Optional.empty());
         }
         var reforge = findReforge(stoneRule.reforgeId()).orElse(null);
         if (reforge == null) {

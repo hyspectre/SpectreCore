@@ -16,7 +16,25 @@ public record EquipmentCatalogSnapshot(
         }
         Objects.requireNonNull(reforges, "reforges");
         Objects.requireNonNull(stonesByItem, "stonesByItem");
-        reforges = Collections.unmodifiableMap(new TreeMap<>(reforges));
-        stonesByItem = Collections.unmodifiableMap(new TreeMap<>(stonesByItem));
+        TreeMap<NamespacedId, ReforgeDefinition> reforgeCopy = new TreeMap<>();
+        reforges.forEach((id, reforge) -> {
+            Objects.requireNonNull(id, "reforge id");
+            Objects.requireNonNull(reforge, "reforge");
+            if (!id.equals(reforge.id())) {
+                throw new IllegalArgumentException("Reforge catalog key does not match definition ID");
+            }
+            reforgeCopy.put(id, reforge);
+        });
+        TreeMap<NamespacedId, ReforgeStoneDefinition> stoneCopy = new TreeMap<>();
+        stonesByItem.forEach((itemId, stone) -> {
+            Objects.requireNonNull(itemId, "stone item ID");
+            Objects.requireNonNull(stone, "stone");
+            if (!itemId.equals(stone.itemId())) {
+                throw new IllegalArgumentException("Reforge stone catalog key does not match item ID");
+            }
+            stoneCopy.put(itemId, stone);
+        });
+        reforges = Collections.unmodifiableMap(reforgeCopy);
+        stonesByItem = Collections.unmodifiableMap(stoneCopy);
     }
 }
