@@ -27,7 +27,7 @@ class DemoContentPackTest {
                 java.util.List.of(manifest), PackVersion.parse("0.1.0")).successful());
 
         var definitions = new ContentDefinitionLoader().load(packDirectory, manifest.id());
-        assertEquals(14, definitions.size());
-        assertEquals(14, definitions.stream().map(definition -> definition.id()).distinct().count());
+        assertEquals(15, definitions.size());
+        assertEquals(15, definitions.stream().map(definition -> definition.id()).distinct().count());
     }
 }

@@ -42,6 +42,7 @@ import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
 import dev.spectrecore.paper.dungeon.DungeonProgressListener;
 import dev.spectrecore.paper.adventure.QuestProgressListener;
+import dev.spectrecore.paper.resource.PaperResourceListener;
 import dev.spectrecore.paper.production.PaperCraftingAdapter;
 import dev.spectrecore.paper.player.PlayerProfileManager;
 import dev.spectrecore.paper.player.PlayerProfileListener;
@@ -332,6 +333,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(
                 new QuestProgressListener(adventureRuntime, questService, failure ->
                         getLogger().severe("Quest progress failed: " + failure.getMessage())), this);
+        getServer().getPluginManager().registerEvents(
+                new PaperResourceListener(resourceRuntime, itemRuntime, itemAdapter, failure ->
+                        getLogger().severe("Resource action failed: " + failure.getMessage())), this);
         getLogger().info("SpectreCore runtime started; SQLite persistence and player profiles are ready.");
         reloadContent(null);
     }
