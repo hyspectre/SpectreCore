@@ -131,6 +131,34 @@ outputs:
 
 Ingredients marked `consumed: false` act as catalysts. The planner validates available stacks, calculates multi-craft consumption and output capacity, then returns a revisioned inventory plan without mutating the supplied snapshot.
 
+Reforge:
+
+```yaml
+id: demo:sharp
+type: spectre:reforge
+schema-version: 1
+required-item-tags:
+  - spectre:equipment.weapon
+modifiers:
+  - id: demo:sharp.attack
+    attribute: spectre:attribute.attack
+    operation: add
+    amount: 5.0
+    priority: 0
+```
+
+Reforge stone:
+
+```yaml
+id: demo:sharp_stone_rule
+type: spectre:reforge_stone
+schema-version: 1
+item: demo:sharp_stone
+reforge: demo:sharp
+```
+
+A reforge stone references an existing item definition and reforge. Reforge application validates item compatibility, assigns a stable unique item identity when needed, and stores the reforge ID in item data. The inventory adapter is responsible for consuming the stone and committing the updated item.
+
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
 Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
