@@ -30,6 +30,17 @@ public final class DefaultCraftingService implements CraftingService {
             return failure(CraftingPlanStatus.INVALID_CRAFT_COUNT, crafts, "Craft count is outside recipe limits");
         }
 
+        for (Optional<ItemInstance> slot : inventory.slots()) {
+            if (slot.isPresent()) {
+                ItemInstance existing = slot.orElseThrow();
+                ItemDefinition existingDefinition = itemCatalog.find(existing.definitionId()).orElse(null);
+                if (existingDefinition == null || existing.amount() > existingDefinition.maxStackSize()) {
+                    return failure(CraftingPlanStatus.INVALID_INVENTORY, crafts,
+                            "Inventory contains an unknown or invalid item stack: " + existing.definitionId());
+                }
+            }
+        }
+
         for (IngredientRequirement ingredient : recipe.ingredients()) {
             if (itemCatalog.find(ingredient.itemId()).isEmpty()) {
                 return failure(CraftingPlanStatus.INVALID_RECIPE, crafts,
