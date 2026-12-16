@@ -100,7 +100,7 @@ class DefaultCraftingServiceTest {
                 List.of(new RecipeOutput(PLANK, 1)), 1);
         InventorySnapshot inventory = new InventorySnapshot(
                 new PlayerId(UUID.randomUUID()), 0,
-                List.of(Optional.of(ItemInstance.stack(WOOD, 1)), Optional.empty(), Optional.empty()),
+                List.of(Optional.of(ItemInstance.stack(WOOD, 2)), Optional.empty(), Optional.empty()),
                 Set.of(1));
 
         var plan = new DefaultCraftingService().plan(recipe, inventory, 1, catalog());
