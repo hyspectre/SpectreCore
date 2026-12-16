@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 import org.bukkit.Material;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Item;
@@ -32,20 +33,26 @@ public final class PaperResourceListener implements Listener {
     private final ItemRuntimeService items;
     private final PaperItemAdapter itemAdapter;
     private final Consumer<Throwable> errorHandler;
+    private final BooleanSupplier contentReloading;
 
     public PaperResourceListener(
             ResourceRuntimeService resources,
             ItemRuntimeService items,
             PaperItemAdapter itemAdapter,
-            Consumer<Throwable> errorHandler) {
+            Consumer<Throwable> errorHandler,
+            BooleanSupplier contentReloading) {
         this.resources = Objects.requireNonNull(resources, "resources");
         this.items = Objects.requireNonNull(items, "items");
         this.itemAdapter = Objects.requireNonNull(itemAdapter, "itemAdapter");
         this.errorHandler = Objects.requireNonNull(errorHandler, "errorHandler");
+        this.contentReloading = Objects.requireNonNull(contentReloading, "contentReloading");
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
+        if (contentReloading.getAsBoolean()) {
+            return;
+        }
         Material material = event.getBlock().getType();
         ResourceKind kind = blockKind(event);
         NamespacedId target = NamespacedId.parse(material.getKey().toString());
@@ -80,6 +87,9 @@ public final class PaperResourceListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFish(PlayerFishEvent event) {
+        if (contentReloading.getAsBoolean()) {
+            return;
+        }
         if (event.getState() != PlayerFishEvent.State.CAUGHT_FISH
                 || !(event.getCaught() instanceof Item caught)) {
             return;
@@ -108,6 +118,9 @@ public final class PaperResourceListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHunt(EntityDeathEvent event) {
+        if (contentReloading.getAsBoolean()) {
+            return;
+        }
         Player killer = event.getEntity().getKiller();
         if (killer == null) {
             return;

@@ -334,8 +334,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 new QuestProgressListener(adventureRuntime, questService, failure ->
                         getLogger().severe("Quest progress failed: " + failure.getMessage())), this);
         getServer().getPluginManager().registerEvents(
-                new PaperResourceListener(resourceRuntime, itemRuntime, itemAdapter, failure ->
-                        getLogger().severe("Resource action failed: " + failure.getMessage())), this);
+                new PaperResourceListener(resourceRuntime, itemRuntime, itemAdapter,
+                        failure -> getLogger().severe("Resource action failed: " + failure.getMessage()),
+                        contentReloading::get), this);
         getLogger().info("SpectreCore runtime started; SQLite persistence and player profiles are ready.");
         reloadContent(null);
     }
@@ -732,6 +733,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
         }
         if (craftingAdapter == null || productionRuntime == null) {
             sender.sendMessage("The production service is not ready.");
+            return;
+        }
+        if (contentReloading.get()) {
+            sender.sendMessage("Content is reloading; try crafting again in a moment.");
             return;
         }
         if (args.length < 2 || args.length > 3) {
