@@ -2,6 +2,7 @@ package dev.spectrecore.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -19,5 +20,19 @@ class ResultTest {
         Result<Integer, String> result = Result.<Integer, String>failure("unavailable").map(value -> value * 2);
         assertFalse(result.isSuccess());
         assertEquals("unavailable", ((Result.Failure<Integer, String>) result).error());
+    }
+
+    @Test
+    void rejectsNullMapperAndNullMappedValue() {
+        Result<Integer, String> success = Result.success(1);
+        assertThrows(NullPointerException.class, () -> success.map(null));
+        assertThrows(NullPointerException.class, () -> success.map(ignored -> null));
+    }
+
+    @Test
+    void failureDoesNotInvokeMapper() {
+        Result<Integer, String> failure = Result.failure("offline");
+        assertEquals("offline", ((Result.Failure<Integer, String>) failure.map(
+                ignored -> { throw new AssertionError("mapper must not run"); })).error());
     }
 }

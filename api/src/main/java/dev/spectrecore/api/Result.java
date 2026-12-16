@@ -15,16 +15,7 @@ public sealed interface Result<T, E> permits Result.Success, Result.Failure {
 
     boolean isSuccess();
 
-    @SuppressWarnings("unchecked")
-    default <R> Result<R, E> map(Function<? super T, ? extends R> mapper) {
-        Objects.requireNonNull(mapper, "mapper");
-        if (this instanceof Success<?, ?> success) {
-            T value = (T) success.value();
-            return Result.success(mapper.apply(value));
-        }
-        Failure<?, ?> failure = (Failure<?, ?>) this;
-        return Result.failure((E) failure.error());
-    }
+    <R> Result<R, E> map(Function<? super T, ? extends R> mapper);
 
     record Success<T, E>(T value) implements Result<T, E> {
         public Success {
@@ -34,6 +25,12 @@ public sealed interface Result<T, E> permits Result.Success, Result.Failure {
         @Override
         public boolean isSuccess() {
             return true;
+        }
+
+        @Override
+        public <R> Result<R, E> map(Function<? super T, ? extends R> mapper) {
+            Objects.requireNonNull(mapper, "mapper");
+            return Result.success(mapper.apply(value));
         }
     }
 
@@ -45,6 +42,12 @@ public sealed interface Result<T, E> permits Result.Success, Result.Failure {
         @Override
         public boolean isSuccess() {
             return false;
+        }
+
+        @Override
+        public <R> Result<R, E> map(Function<? super T, ? extends R> mapper) {
+            Objects.requireNonNull(mapper, "mapper");
+            return Result.failure(error);
         }
     }
 }
