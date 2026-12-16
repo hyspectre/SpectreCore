@@ -123,6 +123,24 @@ public final class ResourceRuntimeService implements ResourceService {
         return definition == null ? List.of() : List.of(definition);
     }
 
+    public ResourceActionResult gatherForTarget(
+            PlayerId playerId,
+            dev.spectrecore.api.resource.ResourceKind kind,
+            NamespacedId target,
+            Optional<ItemInstance> tool) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(tool, "tool");
+        RuntimeView view = current.get();
+        ResourceDefinition definition = view.targets().get(new TargetKey(kind, target));
+        if (definition == null) {
+            return new ResourceActionResult(
+                    ResourceActionStatus.UNKNOWN_RESOURCE, List.of(), java.time.Duration.ZERO);
+        }
+        return view.service().gather(playerId, definition.id(), tool);
+    }
+
     @Override
     public ResourceActionResult gather(
             PlayerId playerId, NamespacedId resourceId, Optional<ItemInstance> tool) {
