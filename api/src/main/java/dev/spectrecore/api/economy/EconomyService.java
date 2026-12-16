@@ -13,4 +13,8 @@ public interface EconomyService {
 
     CompletionStage<EconomyResult> withdraw(
             PlayerId playerId, NamespacedId currencyId, long amount, TransactionId transactionId);
+
+    CompletionStage<TransferResult> transfer(
+            PlayerId sender, PlayerId recipient, NamespacedId currencyId,
+            long amount, TransactionId transactionId);
 }
