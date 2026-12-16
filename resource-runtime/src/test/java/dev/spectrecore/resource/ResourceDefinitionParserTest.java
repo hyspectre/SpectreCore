@@ -23,6 +23,8 @@ class ResourceDefinitionParserTest {
                 type: spectre:resource
                 kind: mining
                 cooldown-ms: 2500
+                targets:
+                  - minecraft:stone
                 required-tool-tags:
                   - spectre:tool.pickaxe
                 loot-table:
