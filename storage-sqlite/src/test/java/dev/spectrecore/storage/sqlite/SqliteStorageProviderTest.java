@@ -2,14 +2,17 @@ package dev.spectrecore.storage.sqlite;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.spectrecore.api.id.NamespacedId;
+import dev.spectrecore.api.storage.StorageCondition;
 import dev.spectrecore.api.storage.StorageKey;
 import dev.spectrecore.api.storage.StorageMutation;
 import dev.spectrecore.api.storage.StorageValue;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -54,6 +57,51 @@ class SqliteStorageProviderTest {
 
             assertEquals(7, provider.read(first).toCompletableFuture().join().orElseThrow().payload()[0]);
             assertEquals(8, provider.read(second).toCompletableFuture().join().orElseThrow().payload()[0]);
+        } finally {
+            provider.closeAsync().toCompletableFuture().join();
+        }
+    }
+
+    @Test
+    void compareAndSetBatchIsAtomicAcrossMultipleRecords() {
+        SqliteStorageProvider provider = SqliteStorageProvider.open(
+                temporaryDirectory.resolve("cas.db"), 64).toCompletableFuture().join();
+        StorageKey first = new StorageKey(NamespacedId.parse("spectre:test"), "first");
+        StorageKey second = new StorageKey(NamespacedId.parse("spectre:test"), "second");
+        StorageValue firstOld = new StorageValue(1, new byte[] {1});
+        StorageValue secondOld = new StorageValue(1, new byte[] {2});
+        StorageValue firstNew = new StorageValue(1, new byte[] {3});
+        StorageValue secondNew = new StorageValue(1, new byte[] {4});
+        try {
+            provider.writeBatch(List.of(
+                    new StorageMutation.Upsert(first, firstOld),
+                    new StorageMutation.Upsert(second, secondOld))).toCompletableFuture().join();
+
+            boolean rejected = provider.compareAndSetBatch(
+                    List.of(
+                            new StorageCondition(first, Optional.of(firstOld)),
+                            new StorageCondition(second, Optional.of(new StorageValue(1, new byte[] {9})))),
+                    List.of(
+                            new StorageMutation.Upsert(first, firstNew),
+                            new StorageMutation.Upsert(second, secondNew)))
+                    .toCompletableFuture().join();
+            assertFalse(rejected);
+            assertArrayEquals(firstOld.payload(),
+                    provider.read(first).toCompletableFuture().join().orElseThrow().payload());
+
+            boolean committed = provider.compareAndSetBatch(
+                    List.of(
+                            new StorageCondition(first, Optional.of(firstOld)),
+                            new StorageCondition(second, Optional.of(secondOld))),
+                    List.of(
+                            new StorageMutation.Upsert(first, firstNew),
+                            new StorageMutation.Upsert(second, secondNew)))
+                    .toCompletableFuture().join();
+            assertTrue(committed);
+            assertArrayEquals(firstNew.payload(),
+                    provider.read(first).toCompletableFuture().join().orElseThrow().payload());
+            assertArrayEquals(secondNew.payload(),
+                    provider.read(second).toCompletableFuture().join().orElseThrow().payload());
         } finally {
             provider.closeAsync().toCompletableFuture().join();
         }

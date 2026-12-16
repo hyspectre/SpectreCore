@@ -1,5 +1,6 @@
 package dev.spectrecore.storage.sqlite;
 
+import dev.spectrecore.api.storage.StorageCondition;
 import dev.spectrecore.api.storage.StorageKey;
 import dev.spectrecore.api.storage.StorageMutation;
 import dev.spectrecore.api.storage.StorageProvider;
@@ -12,10 +13,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -139,16 +143,11 @@ public final class SqliteStorageProvider implements StorageProvider {
     public CompletionStage<Void> writeBatch(List<? extends StorageMutation> mutations) {
         Objects.requireNonNull(mutations, "mutations");
         List<StorageMutation> copy = List.copyOf(mutations);
+        ensureUniqueMutationKeys(copy);
         return submit(() -> {
             connection.setAutoCommit(false);
             try {
-                for (StorageMutation mutation : copy) {
-                    if (mutation instanceof StorageMutation.Upsert upsert) {
-                        upsert(upsert);
-                    } else if (mutation instanceof StorageMutation.Delete delete) {
-                        delete(delete);
-                    }
-                }
+                applyMutations(copy);
                 connection.commit();
             } catch (Exception failure) {
                 rollback(failure);
@@ -161,24 +160,33 @@ public final class SqliteStorageProvider implements StorageProvider {
     }
 
     @Override
-    public CompletionStage<Boolean> compareAndSet(
-            StorageKey key, Optional<StorageValue> expected, Optional<StorageValue> replacement) {
-        Objects.requireNonNull(key, "key");
-        Objects.requireNonNull(expected, "expected");
-        Objects.requireNonNull(replacement, "replacement");
+    public CompletionStage<Boolean> compareAndSetBatch(
+            List<StorageCondition> conditions, List<? extends StorageMutation> mutations) {
+        Objects.requireNonNull(conditions, "conditions");
+        Objects.requireNonNull(mutations, "mutations");
+        List<StorageCondition> conditionCopy = List.copyOf(conditions);
+        List<StorageMutation> mutationCopy = List.copyOf(mutations);
+        if (conditionCopy.isEmpty()) {
+            throw new IllegalArgumentException("At least one storage condition is required");
+        }
+        Set<StorageKey> conditionKeys = new HashSet<>();
+        for (StorageCondition condition : conditionCopy) {
+            if (!conditionKeys.add(condition.key())) {
+                throw new IllegalArgumentException("Duplicate storage condition: " + condition.key());
+            }
+        }
+        ensureUniqueMutationKeys(mutationCopy);
+
         return submit(() -> {
             connection.setAutoCommit(false);
             try {
-                Optional<StorageValue> current = readSync(key);
-                if (!sameValue(current, expected)) {
-                    connection.rollback();
-                    return false;
+                for (StorageCondition condition : conditionCopy) {
+                    if (!sameValue(readSync(condition.key()), condition.expected())) {
+                        connection.rollback();
+                        return false;
+                    }
                 }
-                if (replacement.isPresent()) {
-                    upsert(new StorageMutation.Upsert(key, replacement.orElseThrow()));
-                } else {
-                    delete(new StorageMutation.Delete(key));
-                }
+                applyMutations(mutationCopy);
                 connection.commit();
                 return true;
             } catch (Exception failure) {
@@ -188,6 +196,25 @@ public final class SqliteStorageProvider implements StorageProvider {
                 connection.setAutoCommit(true);
             }
         });
+    }
+
+    private void ensureUniqueMutationKeys(List<StorageMutation> mutations) {
+        Set<StorageKey> keys = new HashSet<>();
+        for (StorageMutation mutation : mutations) {
+            if (!keys.add(mutation.key())) {
+                throw new IllegalArgumentException("Duplicate storage mutation: " + mutation.key());
+            }
+        }
+    }
+
+    private void applyMutations(List<StorageMutation> mutations) throws SQLException {
+        for (StorageMutation mutation : mutations) {
+            if (mutation instanceof StorageMutation.Upsert upsert) {
+                upsert(upsert);
+            } else if (mutation instanceof StorageMutation.Delete delete) {
+                delete(delete);
+            }
+        }
     }
 
     private static boolean sameValue(
