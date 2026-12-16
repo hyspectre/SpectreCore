@@ -13,6 +13,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Item Core catalog projection built atomically from generic content definitions. */
 public final class ItemRuntimeService implements ItemCatalog {
+    private static final NamespacedId ITEM_TYPE = NamespacedId.parse("spectre:item");
+
     private final ItemDefinitionParser parser;
     private final AtomicReference<ItemCatalogSnapshot> current =
             new AtomicReference<>(new ItemCatalogSnapshot(0, Map.of()));
@@ -29,20 +31,21 @@ public final class ItemRuntimeService implements ItemCatalog {
     public ItemReloadResult reload(ContentSnapshot content) {
         Objects.requireNonNull(content, "content");
         ItemCatalogSnapshot previous = current.get();
-        if (content.generation() != previous.generation() + 1) {
+        if (content.generation() <= previous.generation()) {
             return new ItemReloadResult(false, previous,
-                    java.util.List.of("Item catalog expected content generation "
-                            + (previous.generation() + 1) + " but received " + content.generation()));
+                    java.util.List.of("Item catalog cannot move backwards or reload the same generation"));
         }
 
         Map<NamespacedId, dev.spectrecore.api.item.ItemDefinition> definitions = new TreeMap<>();
         ArrayList<String> errors = new ArrayList<>();
         try {
             content.definitions().values().stream()
-                    .filter(definition -> definition.type().equals(NamespacedId.parse("spectre:item")))
+                    .filter(definition -> definition.type().equals(ITEM_TYPE))
                     .forEach(definition -> definitions.put(definition.id(), parser.parse(definition)));
-        } catch (ContentPackException failure) {
+        } catch (ContentPackException | IllegalArgumentException failure) {
             errors.add(failure.getMessage());
+        } catch (RuntimeException failure) {
+            errors.add("Unexpected item definition failure: " + failure.getMessage());
         }
         if (!errors.isEmpty()) {
             return new ItemReloadResult(false, previous, errors);

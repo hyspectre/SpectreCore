@@ -40,7 +40,7 @@ class ItemRuntimeServiceTest {
     }
 
     @Test
-    void invalidItemDoesNotReplacePreviousCatalog() {
+    void invalidItemDoesNotReplacePreviousCatalogAndLaterGenerationCanRecover() {
         ItemRuntimeService service = new ItemRuntimeService(new ItemDefinitionParser());
         ContentDefinition valid = item("demo:ore", """
                 id: demo:ore
@@ -56,9 +56,20 @@ class ItemRuntimeServiceTest {
                 display-name: Bad
                 max-stack-size: 1000
                 """);
-        ItemReloadResult result = service.reload(new ContentSnapshot(2, Map.of(invalid.id(), invalid)));
-
-        assertFalse(result.successful());
+        ItemReloadResult rejected = service.reload(new ContentSnapshot(2, Map.of(invalid.id(), invalid)));
+        assertFalse(rejected.successful());
         assertEquals(before, service.snapshot());
+
+        ContentDefinition recovered = item("demo:wood", """
+                id: demo:wood
+                type: spectre:item
+                display-name: Wood
+                """);
+        ItemReloadResult success = service.reload(
+                new ContentSnapshot(3, Map.of(recovered.id(), recovered)));
+
+        assertTrue(success.successful());
+        assertEquals(3, service.snapshot().generation());
+        assertTrue(service.find(recovered.id()).isPresent());
     }
 }
