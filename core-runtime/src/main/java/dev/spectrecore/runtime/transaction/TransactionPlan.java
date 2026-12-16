@@ -3,7 +3,9 @@ package dev.spectrecore.runtime.transaction;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.TransactionId;
 import dev.spectrecore.api.storage.StorageCondition;
+import dev.spectrecore.api.storage.StorageKey;
 import dev.spectrecore.api.storage.StorageMutation;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -28,6 +30,20 @@ public record TransactionPlan(
         mutations = List.copyOf(mutations);
         if (conditions.isEmpty() || mutations.isEmpty()) {
             throw new IllegalArgumentException("Transaction requires conditions and mutations");
+        }
+        var conditionKeys = new HashSet<StorageKey>();
+        for (StorageCondition condition : conditions) {
+            if (!conditionKeys.add(condition.key())) {
+                throw new IllegalArgumentException("Transaction contains duplicate condition: "
+                        + condition.key());
+            }
+        }
+        var mutationKeys = new HashSet<StorageKey>();
+        for (StorageMutation mutation : mutations) {
+            if (!mutationKeys.add(mutation.key())) {
+                throw new IllegalArgumentException("Transaction contains duplicate mutation: "
+                        + mutation.key());
+            }
         }
     }
 
