@@ -17,6 +17,34 @@ public record VersionRange(PackVersion minimumInclusive, PackVersion maximumExcl
                 && (maximumExclusive == null || version.compareTo(maximumExclusive) < 0);
     }
 
+    public static VersionRange parse(String expression) {
+        Objects.requireNonNull(expression, "expression");
+        String trimmed = expression.trim();
+        if (trimmed.equals("*")) {
+            return any();
+        }
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("Version range must not be blank");
+        }
+        if (!trimmed.contains(" ")) {
+            String exact = trimmed.startsWith("=") ? trimmed.substring(1) : trimmed;
+            return exact(PackVersion.parse(exact));
+        }
+
+        PackVersion minimum = new PackVersion(0, 0, 0);
+        PackVersion maximum = null;
+        for (String token : trimmed.split("\\s+")) {
+            if (token.startsWith(">=")) {
+                minimum = PackVersion.parse(token.substring(2));
+            } else if (token.startsWith("<")) {
+                maximum = PackVersion.parse(token.substring(1));
+            } else {
+                throw new IllegalArgumentException("Unsupported version range token: " + token);
+            }
+        }
+        return new VersionRange(minimum, maximum);
+    }
+
     public static VersionRange any() {
         return new VersionRange(new PackVersion(0, 0, 0), null);
     }
