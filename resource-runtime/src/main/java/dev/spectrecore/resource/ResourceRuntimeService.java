@@ -97,7 +97,8 @@ public final class ResourceRuntimeService implements ResourceService {
                         definitions.put(resource.id(), resource);
                     });
         } catch (RuntimeException failure) {
-            errors.add(failure.getMessage());
+            errors.add(failure.getMessage() == null
+                    ? failure.getClass().getSimpleName() : failure.getMessage());
         }
         if (!errors.isEmpty()) {
             return new ResourceReloadResult(false, previous.snapshot(), errors);
