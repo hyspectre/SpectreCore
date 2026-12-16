@@ -1,6 +1,7 @@
 package dev.spectrecore.paper;
 
 import dev.spectrecore.api.capability.CapabilityStatus;
+import dev.spectrecore.api.economy.EconomyService;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
 import dev.spectrecore.api.player.PlayerProfileRepository;
@@ -22,6 +23,7 @@ import dev.spectrecore.resource.ResourceRuntimeService;
 import dev.spectrecore.api.resource.ResourceReloadResult;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.cooldown.DefaultCooldownService;
+import dev.spectrecore.runtime.economy.DefaultEconomyService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
 import dev.spectrecore.runtime.loot.DefaultLootService;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
@@ -56,6 +58,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ResourceRuntimeService resourceRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
+    private EconomyService economy;
     private DefaultCooldownService cooldowns;
     private DefaultLootService loot;
     private DefaultEventBus events;
@@ -122,6 +125,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
+                economy = new DefaultEconomyService(storage);
                 cooldowns = new DefaultCooldownService();
                 loot = new DefaultLootService();
                 contentRuntime = new ContentRuntimeService(
@@ -141,6 +145,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:core.cooldowns"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.loot"), CapabilityStatus.AVAILABLE);
@@ -157,6 +163,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 resourceRuntime = null;
                 itemAdapter = null;
                 playerProfiles = null;
+                economy = null;
                 cooldowns = null;
                 loot = null;
                 content = null;
@@ -361,6 +368,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("SpectreCore: " + (runtime != null ? runtime.state() : "STARTING"));
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Content generation: " + (content != null ? content.current().generation() : 0));
             sender.sendMessage("Item definitions: "
                     + (itemRuntime != null ? itemRuntime.snapshot().definitions().size() : 0));
