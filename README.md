@@ -136,7 +136,7 @@ outputs:
     amount: 4
 ```
 
-Ingredients marked `consumed: false` act as catalysts. The planner validates available stacks, calculates multi-craft consumption and output capacity, then returns a revisioned inventory plan without mutating the supplied snapshot.
+Ingredients marked `consumed: false` act as catalysts. The planner validates available stacks, calculates multi-craft consumption and output capacity, then returns a revisioned inventory plan without mutating the supplied snapshot. The Paper adapter commits this plan on the server thread only after checking the inventory has not changed during preparation; unrelated vanilla items are preserved.
 
 Reforge:
 
@@ -234,6 +234,7 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 - `/spectrecore status`: administrator diagnostics for runtime, storage, transactions, engines and catalogs.
 - `/spectrecore reload`: administrator command to reload content packs and rebuild typed catalogs.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
+- `/spectrecore craft <recipe-id> [crafts]`: execute a configured recipe against the player's live storage inventory; ordinary non-SpectreCore items are preserved as opaque occupied slots.
 - `/spectrecore party create|invite|invites|accept|leave|disband`: player party lifecycle.
 - `/spectrecore dungeon start <dungeon-id>|status|extract`: start a configured dungeon run with your party, inspect progress or extract.
 
