@@ -4,7 +4,6 @@ import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.PlayerId;
 import dev.spectrecore.api.item.ItemInstance;
 import dev.spectrecore.api.resource.ResourceActionStatus;
-import dev.spectrecore.api.resource.ResourceDefinition;
 import dev.spectrecore.api.resource.ResourceKind;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
@@ -56,8 +55,7 @@ public final class PaperResourceListener implements Listener {
         Material material = event.getBlock().getType();
         ResourceKind kind = blockKind(event);
         NamespacedId target = NamespacedId.parse(material.getKey().toString());
-        ResourceDefinition definition = resources.forTarget(kind, target).stream().findFirst().orElse(null);
-        if (definition == null) {
+        if (resources.forTarget(kind, target).isEmpty()) {
             return;
         }
         if (event.getBlock().getBlockData() instanceof Ageable crop
@@ -66,10 +64,14 @@ public final class PaperResourceListener implements Listener {
             return;
         }
 
-        var result = resources.gather(
+        var result = resources.gatherForTarget(
                 new PlayerId(event.getPlayer().getUniqueId()),
-                definition.id(),
+                kind,
+                target,
                 heldTool(event.getPlayer()));
+        if (result.status() == ResourceActionStatus.UNKNOWN_RESOURCE) {
+            return;
+        }
         if (result.status() != ResourceActionStatus.SUCCESS) {
             event.setCancelled(true);
             if (result.status() == ResourceActionStatus.COOLDOWN) {
@@ -95,17 +97,16 @@ public final class PaperResourceListener implements Listener {
             return;
         }
         NamespacedId target = NamespacedId.parse(caught.getItemStack().getType().getKey().toString());
-        ResourceDefinition definition = resources.forTarget(ResourceKind.FISHING, target)
-                .stream().findFirst().orElse(null);
-        if (definition == null) {
+        var result = resources.gatherForTarget(
+                new PlayerId(event.getPlayer().getUniqueId()),
+                ResourceKind.FISHING,
+                target,
+                heldTool(event.getPlayer()));
+        if (result.status() == ResourceActionStatus.UNKNOWN_RESOURCE) {
             return;
         }
         event.setCancelled(true);
         caught.remove();
-        var result = resources.gather(
-                new PlayerId(event.getPlayer().getUniqueId()),
-                definition.id(),
-                heldTool(event.getPlayer()));
         if (result.status() == ResourceActionStatus.SUCCESS) {
             deliver(event.getPlayer(), result.rewards());
         } else if (result.status() == ResourceActionStatus.COOLDOWN) {
@@ -126,13 +127,8 @@ public final class PaperResourceListener implements Listener {
             return;
         }
         NamespacedId target = NamespacedId.parse(event.getEntityType().getKey().toString());
-        ResourceDefinition definition = resources.forTarget(ResourceKind.HUNTING, target)
-                .stream().findFirst().orElse(null);
-        if (definition == null) {
-            return;
-        }
-        var result = resources.gather(
-                new PlayerId(killer.getUniqueId()), definition.id(), heldTool(killer));
+        var result = resources.gatherForTarget(
+                new PlayerId(killer.getUniqueId()), ResourceKind.HUNTING, target, heldTool(killer));
         if (result.status() == ResourceActionStatus.SUCCESS) {
             deliver(killer, result.rewards());
         }
