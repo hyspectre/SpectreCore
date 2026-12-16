@@ -9,11 +9,17 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ContentRegistryTest {
+    private static ContentDefinition definition(String id) {
+        NamespacedId definitionId = NamespacedId.parse(id);
+        return new ContentDefinition(definitionId, NamespacedId.parse("spectre:item"),
+                NamespacedId.parse("demo:pack"), 1, "id: " + id);
+    }
+
     @Test
     void installsOnlyTheNextGeneration() {
         ContentRegistry registry = new ContentRegistry();
-        ContentSnapshot candidate = new ContentSnapshot(
-                1, Map.of(NamespacedId.parse("demo:ore"), "definition"));
+        NamespacedId id = NamespacedId.parse("demo:ore");
+        ContentSnapshot candidate = new ContentSnapshot(1, Map.of(id, definition("demo:ore")));
 
         assertTrue(registry.install(0, candidate));
         assertEquals(1, registry.current().generation());
