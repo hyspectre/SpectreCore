@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -33,6 +33,9 @@ public final class PaperCraftingAdapter {
 
     public CraftingPlan craft(Player player, NamespacedId recipeId, int crafts) {
         java.util.Objects.requireNonNull(player, "player");
+        if (!Bukkit.isPrimaryThread()) {
+            return failure(crafts, "Crafting inventory operations must run on the server thread.");
+        }
         ItemStack[] original = cloneContents(player.getInventory().getStorageContents());
         List<Optional<ItemInstance>> slots = new ArrayList<>(original.length);
         Set<Integer> opaqueSlots = new HashSet<>();
