@@ -161,6 +161,7 @@ public final class DefaultDungeonService implements DungeonService {
                 run.progress = emptyProgress(run.definition.stages().get(run.stageIndex));
             } else {
                 run.status = DungeonRunStatus.COMPLETED;
+                activeRunCount--;
                 activeByParty.remove(run.partyId, run.id);
             }
         }
