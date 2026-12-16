@@ -4,11 +4,19 @@ import dev.spectrecore.api.capability.CapabilityStatus;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
 import dev.spectrecore.content.ContentRegistry;
+import dev.spectrecore.content.pack.ContentDefinitionLoader;
+import dev.spectrecore.content.pack.ContentPackDiscovery;
+import dev.spectrecore.content.pack.ContentReloadResult;
+import dev.spectrecore.content.pack.ContentRuntimeService;
+import dev.spectrecore.content.pack.PackDependencyResolver;
+import dev.spectrecore.content.pack.PackManifestLoader;
+import dev.spectrecore.content.pack.PackVersion;
 import dev.spectrecore.events.DefaultEventBus;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.command.Command;
@@ -17,10 +25,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Paper platform entry point. Platform-specific code stays inside this module. */
 public final class SpectreCorePlugin extends JavaPlugin {
+    private static final NamespacedId CONTENT_CAPABILITY =
+            NamespacedId.parse("spectre:content.runtime");
+
     private final AtomicBoolean shuttingDown = new AtomicBoolean();
+    private final AtomicBoolean contentReloading = new AtomicBoolean();
     private SpectreCoreRuntime runtime;
     private DefaultCapabilityRegistry capabilities;
     private ContentRegistry content;
+    private ContentRuntimeService contentRuntime;
     private DefaultEventBus events;
     private volatile SqliteStorageProvider storage;
 
@@ -80,15 +93,22 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = new DefaultEventBus((event, failure) ->
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
+                contentRuntime = new ContentRuntimeService(
+                        new ContentPackDiscovery(new PackManifestLoader()),
+                        new PackDependencyResolver(),
+                        new ContentDefinitionLoader(),
+                        content);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.runtime"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:persistence.sqlite"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
             }
 
             @Override
             public void stop() {
                 events = null;
+                contentRuntime = null;
                 content = null;
                 capabilities = null;
             }
@@ -103,6 +123,73 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return;
         }
         getLogger().info("SpectreCore runtime started; SQLite persistence is ready.");
+        reloadContent(null);
+    }
+
+    private void reloadContent(CommandSender requester) {
+        ContentRuntimeService service = contentRuntime;
+        DefaultCapabilityRegistry capabilityRegistry = capabilities;
+        if (service == null || capabilityRegistry == null || shuttingDown.get()) {
+            if (requester != null) {
+                requester.sendMessage("SpectreCore is not ready yet.");
+            }
+            return;
+        }
+        if (!contentReloading.compareAndSet(false, true)) {
+            if (requester != null) {
+                requester.sendMessage("A content reload is already running.");
+            }
+            return;
+        }
+
+        CompletableFuture.supplyAsync(() -> service.reload(
+                        getDataFolder().toPath().resolve("content-packs"),
+                        PackVersion.parse("0.1.0"),
+                        capabilityRegistry.snapshot()))
+                .whenComplete((result, failure) -> {
+                    contentReloading.set(false);
+                    if (shuttingDown.get()) {
+                        return;
+                    }
+                    try {
+                        getServer().getScheduler().runTask(this, () -> {
+                            if (shuttingDown.get()) {
+                                return;
+                            }
+                            if (failure != null) {
+                                capabilityRegistry.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
+                                Throwable cause = failure instanceof CompletionException
+                                        && failure.getCause() != null ? failure.getCause() : failure;
+                                getLogger().severe("Content reload failed: " + cause.getMessage());
+                                if (requester != null) {
+                                    requester.sendMessage("Content reload failed; previous content remains active.");
+                                }
+                                return;
+                            }
+                            capabilityRegistry.setStatus(CONTENT_CAPABILITY,
+                                    result.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                            if (result.successful()) {
+                                getLogger().info("Loaded " + result.loadedPacks().size()
+                                        + " content packs; generation " + result.snapshot().generation() + ".");
+                                if (requester != null) {
+                                    requester.sendMessage("Content reloaded: "
+                                            + result.loadedPacks().size() + " packs.");
+                                }
+                            } else {
+                                result.errors().forEach(error -> getLogger().warning(error));
+                                if (requester != null) {
+                                    requester.sendMessage(
+                                            "Content reload rejected; previous content remains active.");
+                                }
+                            }
+                        });
+                    } catch (RuntimeException schedulingFailure) {
+                        if (!shuttingDown.get()) {
+                            getLogger().severe("Could not schedule content reload result: "
+                                    + schedulingFailure.getMessage());
+                        }
+                    }
+                });
     }
 
     @Override
@@ -148,7 +235,11 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     + (capabilities != null ? capabilities.snapshot().generation() : 0));
             return true;
         }
-        sender.sendMessage("Usage: /" + label + " status");
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
+            reloadContent(sender);
+            return true;
+        }
+        sender.sendMessage("Usage: /" + label + " <status|reload>");
         return true;
     }
 }

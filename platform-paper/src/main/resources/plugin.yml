@@ -6,10 +6,10 @@ authors: [SpectreCore]
 description: A modular, content-agnostic RPG framework for Paper.
 commands:
   spectrecore:
-    description: SpectreCore runtime diagnostics.
-    usage: /spectrecore status
+    description: SpectreCore runtime diagnostics and content management.
+    usage: /spectrecore <status|reload>
     permission: spectrecore.admin
 permissions:
   spectrecore.admin:
-    description: Allows access to SpectreCore diagnostics.
+    description: Allows access to SpectreCore administration commands.
     default: op
