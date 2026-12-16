@@ -113,7 +113,7 @@ public final class PlayerProfileManager {
             PlayerProfile candidate = new PlayerProfile(
                     id, name, locale, firstSeen, now, Math.max(0, expectedRevision));
             return repository.save(candidate, expectedRevision).exceptionallyCompose(failure -> {
-                Throwable cause = rootCause(failure);
+                Throwable cause = unwrap(failure);
                 if (cause instanceof ProfileConflictException && attempt < MAX_CONFLICT_RETRIES) {
                     return touch(id, name, locale, Instant.now(), attempt + 1);
                 }
@@ -132,13 +132,18 @@ public final class PlayerProfileManager {
         return normalized.matches("[A-Za-z0-9-]{2,64}") ? normalized : "en";
     }
 
-    private String rootCause(Throwable failure) {
+    private Throwable unwrap(Throwable failure) {
         Throwable current = failure;
         while ((current instanceof java.util.concurrent.CompletionException
                 || current instanceof java.util.concurrent.ExecutionException)
                 && current.getCause() != null) {
             current = current.getCause();
         }
-        return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
+        return current;
+    }
+
+    private String rootCause(Throwable failure) {
+        Throwable cause = unwrap(failure);
+        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
 }
