@@ -6,6 +6,7 @@ dependencies {
     implementation(project(":core-runtime"))
     implementation(project(":storage-sqlite"))
     implementation(project(":item-runtime"))
+    implementation(project(":resource-runtime"))
 }
 
 tasks.processResources {

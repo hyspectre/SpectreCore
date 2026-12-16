@@ -1,11 +1,8 @@
 package dev.spectrecore.paper;
 
 import dev.spectrecore.api.capability.CapabilityStatus;
-import dev.spectrecore.api.cooldown.CooldownService;
 import dev.spectrecore.api.id.NamespacedId;
-import dev.spectrecore.api.item.ItemCatalog;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
-import dev.spectrecore.api.loot.LootService;
 import dev.spectrecore.api.player.PlayerProfileRepository;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
@@ -20,6 +17,9 @@ import dev.spectrecore.item.ItemDefinitionParser;
 import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
+import dev.spectrecore.resource.ResourceDefinitionParser;
+import dev.spectrecore.resource.ResourceRuntimeService;
+import dev.spectrecore.api.resource.ResourceReloadResult;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.cooldown.DefaultCooldownService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.random.RandomGenerator;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -42,6 +43,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             NamespacedId.parse("spectre:content.runtime");
     private static final NamespacedId ITEM_CAPABILITY =
             NamespacedId.parse("spectre:item.catalog");
+    private static final NamespacedId RESOURCE_CAPABILITY =
+            NamespacedId.parse("spectre:resource.runtime");
 
     private final AtomicBoolean shuttingDown = new AtomicBoolean();
     private final AtomicBoolean contentReloading = new AtomicBoolean();
@@ -50,14 +53,16 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
     private ItemRuntimeService itemRuntime;
+    private ResourceRuntimeService resourceRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
-    private CooldownService cooldowns;
-    private LootService loot;
+    private DefaultCooldownService cooldowns;
+    private DefaultLootService loot;
     private DefaultEventBus events;
     private volatile SqliteStorageProvider storage;
 
-    private record ReloadBundle(ContentReloadResult content, ItemReloadResult items) {
+    private record ReloadBundle(
+            ContentReloadResult content, ItemReloadResult items, ResourceReloadResult resources) {
     }
 
     @Override
@@ -125,6 +130,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         new ContentDefinitionLoader(),
                         content);
                 itemRuntime = new ItemRuntimeService(new ItemDefinitionParser());
+                resourceRuntime = new ResourceRuntimeService(
+                        new ResourceDefinitionParser(), itemRuntime, loot, cooldowns,
+                        RandomGenerator::getDefault);
                 itemAdapter = new PaperItemAdapter(SpectreCorePlugin.this);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.runtime"), CapabilityStatus.AVAILABLE);
@@ -138,6 +146,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         NamespacedId.parse("spectre:core.loot"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
                 capabilities.setStatus(ITEM_CAPABILITY, CapabilityStatus.DEGRADED);
+                capabilities.setStatus(RESOURCE_CAPABILITY, CapabilityStatus.DEGRADED);
             }
 
             @Override
@@ -145,6 +154,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = null;
                 contentRuntime = null;
                 itemRuntime = null;
+                resourceRuntime = null;
                 itemAdapter = null;
                 playerProfiles = null;
                 cooldowns = null;
@@ -169,8 +179,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private void reloadContent(CommandSender requester) {
         ContentRuntimeService contentService = contentRuntime;
         ItemRuntimeService itemService = itemRuntime;
+        ResourceRuntimeService resourceService = resourceRuntime;
         DefaultCapabilityRegistry capabilityRegistry = capabilities;
-        if (contentService == null || itemService == null
+        if (contentService == null || itemService == null || resourceService == null
                 || capabilityRegistry == null || shuttingDown.get()) {
             if (requester != null) {
                 requester.sendMessage("SpectreCore is not ready yet.");
@@ -191,7 +202,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     capabilityRegistry.snapshot());
             ItemReloadResult itemResult = contentResult.successful()
                     ? itemService.reload(contentResult.snapshot()) : null;
-            return new ReloadBundle(contentResult, itemResult);
+            ResourceReloadResult resourceResult = itemResult != null && itemResult.successful()
+                    ? resourceService.reload(contentResult.snapshot()) : null;
+            return new ReloadBundle(contentResult, itemResult, resourceResult);
         }).whenComplete((bundle, failure) -> {
             contentReloading.set(false);
             if (shuttingDown.get()) {
@@ -229,14 +242,28 @@ public final class SpectreCorePlugin extends JavaPlugin {
                             itemResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
                     if (!itemResult.successful()) {
                         itemResult.errors().forEach(error -> getLogger().warning("Item catalog: " + error));
+                        capabilityRegistry.setStatus(RESOURCE_CAPABILITY, CapabilityStatus.DEGRADED);
                     }
 
+                    ResourceReloadResult resourceResult = bundle.resources();
+                    if (resourceResult != null) {
+                        capabilityRegistry.setStatus(RESOURCE_CAPABILITY,
+                                resourceResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                        if (!resourceResult.successful()) {
+                            resourceResult.errors().forEach(error ->
+                                    getLogger().warning("Resource engine: " + error));
+                        }
+                    }
+
+                    int resourceCount = resourceRuntime.snapshot().definitions().size();
                     getLogger().info("Loaded " + contentResult.loadedPacks().size()
                             + " content packs; content generation " + contentResult.snapshot().generation()
-                            + ", item definitions " + itemResult.snapshot().definitions().size() + ".");
+                            + ", item definitions " + itemResult.snapshot().definitions().size()
+                            + ", resource definitions " + resourceCount + ".");
                     if (requester != null) {
                         requester.sendMessage("Content reloaded: " + contentResult.loadedPacks().size()
-                                + " packs; " + itemResult.snapshot().definitions().size() + " item definitions.");
+                                + " packs; " + itemResult.snapshot().definitions().size()
+                                + " items; " + resourceCount + " resources.");
                     }
                 });
             } catch (RuntimeException schedulingFailure) {
@@ -337,6 +364,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Content generation: " + (content != null ? content.current().generation() : 0));
             sender.sendMessage("Item definitions: "
                     + (itemRuntime != null ? itemRuntime.snapshot().definitions().size() : 0));
+            sender.sendMessage("Resource definitions: "
+                    + (resourceRuntime != null ? resourceRuntime.snapshot().definitions().size() : 0));
             sender.sendMessage("Capabilities generation: "
                     + (capabilities != null ? capabilities.snapshot().generation() : 0));
             return true;
