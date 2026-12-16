@@ -32,12 +32,16 @@ public final class DungeonProgressListener implements Listener {
             return;
         }
         var party = parties.partyOf(new PlayerId(killer.getUniqueId()));
-        if (party.isEmpty() || dungeons.activeRunForParty(party.orElseThrow().id()).isEmpty()) {
+        if (party.isEmpty()) {
+            return;
+        }
+        var activeRun = dungeons.activeRunForParty(party.orElseThrow().id());
+        if (activeRun.isEmpty()) {
             return;
         }
         NamespacedId target = NamespacedId.parse(event.getEntityType().getKey().toString());
         dungeons.recordProgress(
-                dungeons.activeRunForParty(party.orElseThrow().id()).orElseThrow().id(),
+                activeRun.orElseThrow().id(),
                 MOB_KILLED,
                 target,
                 1,

@@ -35,6 +35,7 @@ import dev.spectrecore.item.ItemDefinitionParser;
 import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
+import dev.spectrecore.paper.dungeon.DungeonProgressListener;
 import dev.spectrecore.paper.player.PlayerProfileManager;
 import dev.spectrecore.paper.player.PlayerProfileListener;
 import dev.spectrecore.progression.ProgressionDefinitionParser;
@@ -288,6 +289,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return;
         }
         getServer().getPluginManager().registerEvents(new PlayerProfileListener(profileManager), this);
+        getServer().getPluginManager().registerEvents(
+                new DungeonProgressListener(parties, dungeonRuns), this);
         getLogger().info("SpectreCore runtime started; SQLite persistence and player profiles are ready.");
         reloadContent(null);
     }
