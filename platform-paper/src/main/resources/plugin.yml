@@ -7,7 +7,7 @@ description: A modular, content-agnostic RPG framework for Paper.
 commands:
   spectrecore:
     description: SpectreCore runtime diagnostics and content management.
-    usage: /spectrecore <status|reload>
+    usage: /spectrecore <status|reload|give>
     permission: spectrecore.admin
 permissions:
   spectrecore.admin:

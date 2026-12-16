@@ -16,6 +16,7 @@ import dev.spectrecore.events.DefaultEventBus;
 import dev.spectrecore.item.ItemDefinitionParser;
 import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
+import dev.spectrecore.paper.item.PaperItemAdapter;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
@@ -26,6 +27,8 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Paper platform entry point. Platform-specific code stays inside this module. */
@@ -42,6 +45,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
     private ItemRuntimeService itemRuntime;
+    private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
     private DefaultEventBus events;
     private volatile SqliteStorageProvider storage;
@@ -112,6 +116,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         new ContentDefinitionLoader(),
                         content);
                 itemRuntime = new ItemRuntimeService(new ItemDefinitionParser());
+                itemAdapter = new PaperItemAdapter(SpectreCorePlugin.this);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.runtime"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
@@ -127,6 +132,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = null;
                 contentRuntime = null;
                 itemRuntime = null;
+                itemAdapter = null;
                 playerProfiles = null;
                 content = null;
                 capabilities = null;
@@ -227,6 +233,53 @@ public final class SpectreCorePlugin extends JavaPlugin {
         });
     }
 
+    private void giveItem(CommandSender sender, String[] args) {
+        if (args.length < 3 || args.length > 4) {
+            sender.sendMessage("Usage: /spectrecore give <player> <item-id> [amount]");
+            return;
+        }
+        Player target = getServer().getPlayerExact(args[1]);
+        if (target == null) {
+            sender.sendMessage("Player is not online.");
+            return;
+        }
+        NamespacedId itemId;
+        try {
+            itemId = NamespacedId.parse(args[2]);
+        } catch (IllegalArgumentException failure) {
+            sender.sendMessage("Invalid item ID.");
+            return;
+        }
+        var definition = itemRuntime == null ? null : itemRuntime.find(itemId).orElse(null);
+        if (definition == null) {
+            sender.sendMessage("Unknown item definition: " + itemId);
+            return;
+        }
+        int amount = 1;
+        if (args.length == 4) {
+            try {
+                amount = Integer.parseInt(args[3]);
+            } catch (NumberFormatException failure) {
+                sender.sendMessage("Amount must be a number.");
+                return;
+            }
+        }
+        if (amount < 1 || amount > definition.maxStackSize()) {
+            sender.sendMessage("Amount must be between 1 and " + definition.maxStackSize() + ".");
+            return;
+        }
+        try {
+            ItemStack stack = itemAdapter.toBukkit(
+                    dev.spectrecore.api.item.ItemInstance.stack(itemId, amount), definition);
+            var leftovers = target.getInventory().addItem(stack);
+            leftovers.values().forEach(leftover ->
+                    target.getWorld().dropItemNaturally(target.getLocation(), leftover));
+            sender.sendMessage("Gave " + amount + "x " + itemId + " to " + target.getName() + ".");
+        } catch (IllegalArgumentException failure) {
+            sender.sendMessage("Could not create item: " + failure.getMessage());
+        }
+    }
+
     @Override
     public void onDisable() {
         shuttingDown.set(true);
@@ -277,7 +330,11 @@ public final class SpectreCorePlugin extends JavaPlugin {
             reloadContent(sender);
             return true;
         }
-        sender.sendMessage("Usage: /" + label + " <status|reload>");
+        if (args.length >= 1 && args[0].equalsIgnoreCase("give")) {
+            giveItem(sender, args);
+            return true;
+        }
+        sender.sendMessage("Usage: /" + label + " <status|reload|give>");
         return true;
     }
 }
