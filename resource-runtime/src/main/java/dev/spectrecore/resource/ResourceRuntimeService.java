@@ -67,6 +67,7 @@ public final class ResourceRuntimeService implements ResourceService {
         }
 
         Map<NamespacedId, ResourceDefinition> definitions = new TreeMap<>();
+        Map<String, NamespacedId> targetOwners = new java.util.HashMap<>();
         List<String> errors = new ArrayList<>();
         try {
             content.definitions().values().stream()
@@ -77,6 +78,14 @@ public final class ResourceRuntimeService implements ResourceService {
                             if (items.find(entry.itemId()).isEmpty()) {
                                 throw new ContentPackException("Resource " + resource.id()
                                         + " references unknown loot item " + entry.itemId());
+                            }
+                        }
+                        for (NamespacedId target : resource.targets()) {
+                            String key = resource.kind() + ":" + target;
+                            NamespacedId previousOwner = targetOwners.putIfAbsent(key, resource.id());
+                            if (previousOwner != null) {
+                                throw new ContentPackException("Resource target " + target + " for "
+                                        + resource.kind() + " is already assigned to " + previousOwner);
                             }
                         }
                         definitions.put(resource.id(), resource);
@@ -97,6 +106,15 @@ public final class ResourceRuntimeService implements ResourceService {
                     List.of("Resource catalog changed during reload; candidate was not installed"));
         }
         return new ResourceReloadResult(true, candidate, List.of());
+    }
+
+    public List<ResourceDefinition> forTarget(
+            dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(target, "target");
+        return current.get().snapshot().definitions().values().stream()
+                .filter(definition -> definition.kind() == kind && definition.targets().contains(target))
+                .toList();
     }
 
     @Override

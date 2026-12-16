@@ -22,7 +22,7 @@ public final class ResourceDefinitionParser {
     private static final NamespacedId RESOURCE_TYPE = NamespacedId.parse("spectre:resource");
     private static final Set<String> FIELDS = Set.of(
             "id", "type", "schema-version", "kind", "cooldown-ms",
-            "required-tool-tags", "loot-table");
+            "required-tool-tags", "loot-table", "targets");
 
     public ResourceDefinition parse(ContentDefinition definition) {
         if (!RESOURCE_TYPE.equals(definition.type())) {
@@ -64,7 +64,8 @@ public final class ResourceDefinitionParser {
         Set<NamespacedId> toolTags = parseTags(fields.get("required-tool-tags"));
         LootTableDefinition lootTable = parseLootTable(fields.get("loot-table"), definition.id());
         return new ResourceDefinition(
-                definition.id(), kind, Duration.ofMillis(cooldownMillis), toolTags, lootTable);
+                definition.id(), kind, Duration.ofMillis(cooldownMillis), toolTags, lootTable,
+                parseTags(fields.get("targets")));
     }
 
     private String requiredString(Map<?, ?> fields, String key) {

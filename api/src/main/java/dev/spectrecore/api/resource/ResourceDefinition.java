@@ -14,13 +14,15 @@ public record ResourceDefinition(
         ResourceKind kind,
         Duration cooldown,
         Set<NamespacedId> requiredToolTags,
-        LootTableDefinition lootTable) {
+        LootTableDefinition lootTable,
+        Set<NamespacedId> targets) {
     public ResourceDefinition {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(cooldown, "cooldown");
         Objects.requireNonNull(requiredToolTags, "requiredToolTags");
         Objects.requireNonNull(lootTable, "lootTable");
+        Objects.requireNonNull(targets, "targets");
         if (cooldown.isNegative() || cooldown.compareTo(Duration.ofDays(30)) > 0) {
             throw new IllegalArgumentException("cooldown must be between zero and 30 days");
         }
@@ -29,5 +31,16 @@ public record ResourceDefinition(
             tags.add(Objects.requireNonNull(tag, "required tool tag"));
         }
         requiredToolTags = Collections.unmodifiableSet(tags);
+        TreeSet<NamespacedId> targetCopy = new TreeSet<>();
+        for (NamespacedId target : targets) {
+            targetCopy.add(Objects.requireNonNull(target, "resource target"));
+        }
+        targets = Collections.unmodifiableSet(targetCopy);
+    }
+
+    public ResourceDefinition(
+            NamespacedId id, ResourceKind kind, Duration cooldown,
+            Set<NamespacedId> requiredToolTags, LootTableDefinition lootTable) {
+        this(id, kind, cooldown, requiredToolTags, lootTable, Set.of());
     }
 }
