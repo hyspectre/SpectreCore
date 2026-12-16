@@ -4,6 +4,7 @@ import dev.spectrecore.api.capability.CapabilityStatus;
 import dev.spectrecore.api.combat.CombatService;
 import dev.spectrecore.api.combat.CombatRuleSet;
 import dev.spectrecore.api.combat.StatusEffectService;
+import dev.spectrecore.api.production.CraftingService;
 import dev.spectrecore.api.attribute.AttributeService;
 import dev.spectrecore.api.economy.EconomyService;
 import dev.spectrecore.api.id.NamespacedId;
@@ -33,6 +34,7 @@ import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.attribute.DefaultAttributeService;
 import dev.spectrecore.combat.DefaultCombatService;
 import dev.spectrecore.combat.DefaultStatusEffectService;
+import dev.spectrecore.production.DefaultCraftingService;
 import dev.spectrecore.runtime.cooldown.DefaultCooldownService;
 import dev.spectrecore.runtime.economy.DefaultEconomyService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
@@ -71,6 +73,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private AttributeService attributes;
     private CombatService combat;
     private StatusEffectService statusEffects;
+    private CraftingService crafting;
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
     private ItemRuntimeService itemRuntime;
@@ -152,6 +155,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 attributes = new DefaultAttributeService();
                 combat = new DefaultCombatService(attributes, CombatRuleSet.defaults());
                 statusEffects = new DefaultStatusEffectService();
+                crafting = new DefaultCraftingService();
                 transactions = new DefaultTransactionExecutor(storage);
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
                 economy = new DefaultEconomyService(storage, transactions);
@@ -183,6 +187,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:combat.status_effects"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:production.crafting"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
@@ -202,6 +208,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 attributes = null;
                 combat = null;
                 statusEffects = null;
+                crafting = null;
                 contentRuntime = null;
                 itemRuntime = null;
                 resourceRuntime = null;
@@ -432,6 +439,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Attributes: " + (attributes != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Combat: " + (combat != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Status effects: " + (statusEffects != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Crafting planner: " + (crafting != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Progression tracks: "
