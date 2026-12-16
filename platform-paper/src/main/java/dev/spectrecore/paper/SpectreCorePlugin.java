@@ -1,6 +1,7 @@
 package dev.spectrecore.paper;
 
 import dev.spectrecore.api.capability.CapabilityStatus;
+import dev.spectrecore.api.attribute.AttributeService;
 import dev.spectrecore.api.economy.EconomyService;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
@@ -26,6 +27,7 @@ import dev.spectrecore.resource.ResourceDefinitionParser;
 import dev.spectrecore.resource.ResourceRuntimeService;
 import dev.spectrecore.api.resource.ResourceReloadResult;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
+import dev.spectrecore.runtime.attribute.DefaultAttributeService;
 import dev.spectrecore.runtime.cooldown.DefaultCooldownService;
 import dev.spectrecore.runtime.economy.DefaultEconomyService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
@@ -61,6 +63,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private final AtomicBoolean contentReloading = new AtomicBoolean();
     private SpectreCoreRuntime runtime;
     private DefaultCapabilityRegistry capabilities;
+    private AttributeService attributes;
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
     private ItemRuntimeService itemRuntime;
@@ -139,6 +142,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = new DefaultEventBus((event, failure) ->
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
+                attributes = new DefaultAttributeService();
                 transactions = new DefaultTransactionExecutor(storage);
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
                 economy = new DefaultEconomyService(storage, transactions);
@@ -164,6 +168,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.transactions"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:core.attributes"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
@@ -180,6 +186,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             @Override
             public void stop() {
                 events = null;
+                attributes = null;
                 contentRuntime = null;
                 itemRuntime = null;
                 resourceRuntime = null;
@@ -407,6 +414,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("SpectreCore: " + (runtime != null ? runtime.state() : "STARTING"));
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
             sender.sendMessage("Transactions: " + (transactions != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Attributes: " + (attributes != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Progression tracks: "
