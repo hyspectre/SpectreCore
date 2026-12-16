@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":combat-runtime"))
     implementation(project(":production-runtime"))
     implementation(project(":equipment-runtime"))
+    implementation(project(":social-runtime"))
 }
 
 tasks.processResources {

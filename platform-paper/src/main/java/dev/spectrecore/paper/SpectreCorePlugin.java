@@ -48,6 +48,7 @@ import dev.spectrecore.runtime.loot.DefaultLootService;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
 import dev.spectrecore.runtime.progression.DefaultProgressionService;
 import dev.spectrecore.runtime.transaction.DefaultTransactionExecutor;
+import dev.spectrecore.social.DefaultPartyService;
 import dev.spectrecore.runtime.transaction.TransactionExecutor;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
@@ -94,6 +95,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private DefaultCooldownService cooldowns;
     private DefaultLootService loot;
     private DefaultEventBus events;
+    private PartyService parties;
     private volatile SqliteStorageProvider storage;
 
     private record ReloadBundle(
@@ -161,6 +163,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = new DefaultEventBus((event, failure) ->
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
+                parties = new DefaultPartyService();
                 attributes = new DefaultAttributeService();
                 combat = new DefaultCombatService(attributes, CombatRuleSet.defaults());
                 statusEffects = new DefaultStatusEffectService();
@@ -203,6 +206,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:equipment.reforges"), CapabilityStatus.DEGRADED);
                 capabilities.setStatus(
+                        NamespacedId.parse("spectre:social.parties"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
@@ -219,6 +224,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             @Override
             public void stop() {
                 events = null;
+                parties = null;
                 attributes = null;
                 combat = null;
                 statusEffects = null;
@@ -490,6 +496,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("SpectreCore: " + (runtime != null ? runtime.state() : "STARTING"));
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
             sender.sendMessage("Transactions: " + (transactions != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Social parties: " + (parties != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Attributes: " + (attributes != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Combat: " + (combat != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Status effects: " + (statusEffects != null ? "READY" : "INITIALIZING"));
