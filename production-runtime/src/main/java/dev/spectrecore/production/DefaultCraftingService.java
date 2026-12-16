@@ -93,7 +93,7 @@ public final class DefaultCraftingService implements CraftingService {
             RecipeOutput output = recipe.outputs().get(index);
             ItemDefinition definition = outputDefinitions.get(index);
             int remaining = output.amount() * crafts;
-            remaining = insert(slots, output.itemId(), remaining, definition.maxStackSize());
+            remaining = insert(slots, output.itemId(), remaining, definition.maxStackSize(), inventory.opaqueSlots());
             if (remaining > 0) {
                 return failure(CraftingPlanStatus.NO_SPACE, crafts, "Inventory has no room for recipe outputs");
             }
@@ -105,7 +105,8 @@ public final class DefaultCraftingService implements CraftingService {
         } catch (ArithmeticException failure) {
             return failure(CraftingPlanStatus.CONFLICT, crafts, "Inventory revision is exhausted");
         }
-        InventorySnapshot updated = new InventorySnapshot(inventory.playerId(), nextRevision, slots);
+        InventorySnapshot updated = new InventorySnapshot(
+                inventory.playerId(), nextRevision, slots, inventory.opaqueSlots());
         return new CraftingPlan(CraftingPlanStatus.SUCCESS, crafts, Optional.of(updated), "Crafting plan ready");
     }
 
@@ -126,9 +127,16 @@ public final class DefaultCraftingService implements CraftingService {
     }
 
     private int insert(
-            List<Optional<ItemInstance>> slots, NamespacedId itemId, int amount, int maximumStackSize) {
+            List<Optional<ItemInstance>> slots,
+            NamespacedId itemId,
+            int amount,
+            int maximumStackSize,
+            java.util.Set<Integer> opaqueSlots) {
         int remaining = amount;
         for (int index = 0; index < slots.size() && remaining > 0; index++) {
+            if (opaqueSlots.contains(index)) {
+                continue;
+            }
             Optional<ItemInstance> slot = slots.get(index);
             if (slot.isEmpty()) {
                 continue;
@@ -146,7 +154,7 @@ public final class DefaultCraftingService implements CraftingService {
             }
         }
         for (int index = 0; index < slots.size() && remaining > 0; index++) {
-            if (slots.get(index).isEmpty()) {
+            if (!opaqueSlots.contains(index) && slots.get(index).isEmpty()) {
                 int inserted = Math.min(maximumStackSize, remaining);
                 slots.set(index, Optional.of(ItemInstance.stack(itemId, inserted)));
                 remaining -= inserted;
