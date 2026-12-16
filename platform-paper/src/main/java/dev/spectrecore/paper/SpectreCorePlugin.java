@@ -22,18 +22,25 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private DefaultCapabilityRegistry capabilities;
     private ContentRegistry content;
     private DefaultEventBus events;
-    private SqliteStorageProvider storage;
+    private volatile SqliteStorageProvider storage;
 
     @Override
     public void onEnable() {
         getCommand("spectrecore").setExecutor(this::executeCommand);
         SqliteStorageProvider.open(getDataFolder().toPath().resolve("spectrecore.db"), 256)
                 .whenComplete((provider, failure) -> {
+                    if (provider != null) {
+                        storage = provider;
+                        if (shuttingDown.get()) {
+                            closeStorage(provider);
+                            return;
+                        }
+                    }
                     try {
                         getServer().getScheduler().runTask(this, () -> {
                             if (shuttingDown.get()) {
                                 if (provider != null) {
-                                    provider.closeAsync();
+                                    closeStorage(provider);
                                 }
                                 return;
                             }
@@ -45,12 +52,11 @@ public final class SpectreCorePlugin extends JavaPlugin {
                                 getServer().getPluginManager().disablePlugin(this);
                                 return;
                             }
-                            storage = provider;
                             startRuntime();
                         });
                     } catch (RuntimeException schedulingFailure) {
                         if (provider != null) {
-                            provider.closeAsync();
+                            closeStorage(provider);
                         }
                         if (!shuttingDown.get()) {
                             getLogger().severe("Could not schedule SpectreCore startup: "
@@ -109,15 +115,27 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 getLogger().severe("SpectreCore shutdown encountered errors: " + failure.getMessage());
             }
         }
-        if (storage != null) {
-            storage.closeAsync().whenComplete((ignored, failure) -> {
+        SqliteStorageProvider currentStorage = storage;
+        storage = null;
+        if (currentStorage != null) {
+            currentStorage.closeAsync().whenComplete((ignored, failure) -> {
                 if (failure != null) {
                     getLogger().severe("SQLite shutdown failed: " + failure.getMessage());
                 }
             });
-            storage = null;
         }
         getLogger().info("SpectreCore runtime stopped.");
+    }
+
+    private void closeStorage(SqliteStorageProvider provider) {
+        if (storage == provider) {
+            storage = null;
+        }
+        provider.closeAsync().whenComplete((ignored, failure) -> {
+            if (failure != null) {
+                getLogger().severe("SQLite shutdown failed: " + failure.getMessage());
+            }
+        });
     }
 
     private boolean executeCommand(
