@@ -178,6 +178,32 @@ objectives:
 
 Quest progress advances only when an event type and target ID match an objective. Objective progress, revision and the idempotency ledger entry are committed atomically. A quest completes when every objective reaches its required amount.
 
+Dungeon:
+
+```yaml
+id: demo:crypt
+type: spectre:dungeon
+schema-version: 1
+minimum-party-size: 2
+maximum-party-size: 5
+maximum-duration-seconds: 1800
+stages:
+  - id: demo:entry
+    objectives:
+      - id: demo:guards
+        event: spectre:event.mob_killed
+        target: demo:crypt_guard
+        required: 2
+  - id: demo:seal
+    objectives:
+      - id: demo:seal_objective
+        event: spectre:event.interacted
+        target: demo:crypt_seal
+        required: 1
+```
+
+Dungeon runs snapshot party membership, enforce party-size and active-run limits, advance through stages, reject duplicate event IDs and expire using monotonic time. The current runtime owns run state only; world instancing, room generation, encounter spawning and extraction teleport providers are not wired yet.
+
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
 Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
@@ -217,4 +243,4 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, a shared transaction coordinator, persistent economy and progression services, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
 
-This is still an alpha framework, not a finished production release. Party state is currently in-memory and resets on restart; persistent guilds, factions, mail and territory ownership remain future work. Quest objectives are implemented, but multi-stage quest flows, dialogue, rewards and player-facing quest UI remain pending. The progression track catalog is content-backed, but player-facing progression UI and rewards integration remain pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat currently exposes its domain damage resolver; Paper entity hooks, abilities and status-effect execution are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world and activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
+This is still an alpha framework, not a finished production release. Party state is currently in-memory and resets on restart; persistent guilds, factions, mail and territory ownership remain future work. Quest objectives are implemented, but multi-stage quest flows, dialogue, rewards and player-facing quest UI remain pending. Dungeon run state is implemented, but world instances, room generation, encounter providers and player-facing dungeon UI remain pending. The progression track catalog is content-backed, but player-facing progression UI and rewards integration remain pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat currently exposes its domain damage resolver; Paper entity hooks, abilities and status-effect execution are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world and activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
