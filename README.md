@@ -240,6 +240,9 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 - `/spectrecore quest list|show <quest-id>`: inspect automatically tracked persistent quest progress.
 - `/spectrecore progression <track-id>`: view a player's persistent level and XP.
 - `/spectrecore progression grant <player> <track-id> <xp>`: administrator XP grant for testing/integration.
+- `/spectrecore money balance [player]`: view the configured currency balance.
+- `/spectrecore money pay <player> <amount>`: atomically transfer integer currency units between online players.
+- `/spectrecore money give|take <player> <amount>`: administrator balance adjustment.
 
 ## Implemented shared systems
 
@@ -248,7 +251,7 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 - Shared idempotent transaction ledger used by domain services.
 - Deterministic attribute aggregation with additive, base-multiplier and total-multiplier operations.
 - Pure combat damage resolution with critical hits, physical/magical defense and true damage.
-- Persistent economy balances with append-only transaction records.
+- Persistent economy balances with idempotent deposits/withdrawals and atomic two-account transfers.
 - Persistent experience tracks with cumulative thresholds and idempotent grants.
 - Bounded monotonic cooldown service.
 - Weighted loot rolling with bounded output and item-stack splitting.
