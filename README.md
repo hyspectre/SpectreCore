@@ -19,7 +19,7 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 - `dungeon-runtime`: content-backed multi-stage dungeon definitions and bounded run state machine.
 - `activity-runtime`: content-backed activity definitions and bounded, idempotent scoring/run lifecycle.
 - `combat-runtime`: attribute-driven damage calculation with critical hits, armor, resistance and bounded rules.
-- `platform-paper`: Paper entry point, async bootstrap, Paper item adapter, content reload and diagnostics.
+- `platform-paper`: Paper entry point, async bootstrap, Paper item/inventory adapters, resource/quest/dungeon event bridges, player commands, content reload and diagnostics.
 
 ## Requirements
 
@@ -88,6 +88,8 @@ type: spectre:resource
 schema-version: 1
 kind: mining
 cooldown-ms: 2500
+targets:
+  - minecraft:stone
 required-tool-tags:
   - spectre:tool.pickaxe
 loot-table:
