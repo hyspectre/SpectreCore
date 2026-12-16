@@ -8,6 +8,7 @@ import dev.spectrecore.api.combat.CombatService;
 import dev.spectrecore.api.combat.DamageRequest;
 import dev.spectrecore.api.combat.DamageResult;
 import dev.spectrecore.api.id.NamespacedId;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
@@ -26,6 +27,10 @@ public final class DefaultCombatService implements CombatService {
             NamespacedId.parse("spectre:attribute.magic_resistance");
     private static final NamespacedId DAMAGE_RESISTANCE =
             NamespacedId.parse("spectre:attribute.damage_resistance");
+    private static final List<NamespacedId> ATTACKER_ATTRIBUTES =
+            List.of(ATTACK_POWER, CRITICAL_CHANCE, CRITICAL_MULTIPLIER);
+    private static final List<NamespacedId> TARGET_ATTRIBUTES =
+            List.of(ARMOR, MAGIC_RESISTANCE, DAMAGE_RESISTANCE);
 
     private final AttributeService attributes;
     private final CombatRuleSet rules;
@@ -43,7 +48,7 @@ public final class DefaultCombatService implements CombatService {
         // Group and sort modifiers once per combatant instead of rescanning and sorting
         // the full modifier list separately for every attribute in the damage formula.
         Map<NamespacedId, Double> attackerAttributes =
-                attributes.evaluateAll(request.attacker().attributes());
+                attributes.evaluateMany(request.attacker().attributes(), ATTACKER_ATTRIBUTES);
         double attackPower = Math.max(0.0, value(attackerAttributes, ATTACK_POWER, 1.0));
         double modifiedDamage = Math.min(rules.maximumDamage(), request.baseDamage() * attackPower);
         double criticalChance = clamp(
@@ -58,7 +63,7 @@ public final class DefaultCombatService implements CombatService {
         double finalDamage = modifiedDamage;
         if (request.damageType() != CombatDamageType.TRUE) {
             Map<NamespacedId, Double> targetAttributes =
-                    attributes.evaluateAll(request.target().attributes());
+                    attributes.evaluateMany(request.target().attributes(), TARGET_ATTRIBUTES);
             NamespacedId defenseAttribute = request.damageType() == CombatDamageType.PHYSICAL
                     ? ARMOR : MAGIC_RESISTANCE;
             double defense = Math.max(0.0, value(targetAttributes, defenseAttribute, 0.0));
