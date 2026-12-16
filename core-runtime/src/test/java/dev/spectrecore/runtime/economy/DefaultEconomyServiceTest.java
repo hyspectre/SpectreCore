@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import dev.spectrecore.api.economy.EconomyStatus;
+import dev.spectrecore.api.economy.TransferStatus;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.PlayerId;
 import dev.spectrecore.api.id.TransactionId;
@@ -73,6 +74,74 @@ class DefaultEconomyServiceTest {
                     .join();
 
             assertEquals(60, economy.balance(player, currency).toCompletableFuture().join().amount());
+        } finally {
+            storage.closeAsync().toCompletableFuture().join();
+        }
+    }
+
+    @Test
+    void transfersAreAtomicAndIdempotentAcrossBothBalances() {
+        SqliteStorageProvider storage = SqliteStorageProvider.open(
+                temporaryDirectory.resolve("transfers.db"), 128).toCompletableFuture().join();
+        DefaultEconomyService economy = new DefaultEconomyService(storage);
+        PlayerId sender = new PlayerId(UUID.randomUUID());
+        PlayerId recipient = new PlayerId(UUID.randomUUID());
+        NamespacedId currency = NamespacedId.parse("demo:coin");
+        TransactionId transferId = TransactionId.create();
+        try {
+            economy.deposit(sender, currency, 100, TransactionId.create()).toCompletableFuture().join();
+
+            var transfer = economy.transfer(sender, recipient, currency, 40, transferId)
+                    .toCompletableFuture().join();
+            assertEquals(TransferStatus.APPLIED, transfer.status());
+            assertEquals(60, transfer.senderBalance().amount());
+            assertEquals(40, transfer.recipientBalance().amount());
+
+            var duplicate = economy.transfer(sender, recipient, currency, 40, transferId)
+                    .toCompletableFuture().join();
+            assertEquals(TransferStatus.DUPLICATE, duplicate.status());
+            assertEquals(60, economy.balance(sender, currency).toCompletableFuture().join().amount());
+            assertEquals(40, economy.balance(recipient, currency).toCompletableFuture().join().amount());
+
+            var reused = economy.transfer(sender, recipient, currency, 41, transferId)
+                    .toCompletableFuture().join();
+            assertEquals(TransferStatus.TRANSACTION_ID_REUSED, reused.status());
+
+            var insufficient = economy.transfer(
+                    sender, recipient, currency, 100, TransactionId.create()).toCompletableFuture().join();
+            assertEquals(TransferStatus.INSUFFICIENT_FUNDS, insufficient.status());
+            assertEquals(60, economy.balance(sender, currency).toCompletableFuture().join().amount());
+
+            var self = economy.transfer(
+                    sender, sender, currency, 10, TransactionId.create()).toCompletableFuture().join();
+            assertEquals(TransferStatus.SELF_TRANSFER, self.status());
+        } finally {
+            storage.closeAsync().toCompletableFuture().join();
+        }
+    }
+
+    @Test
+    void concurrentTransfersCannotOverspendOrLoseCredits() {
+        SqliteStorageProvider storage = SqliteStorageProvider.open(
+                temporaryDirectory.resolve("concurrent-transfers.db"), 128).toCompletableFuture().join();
+        DefaultEconomyService economy = new DefaultEconomyService(storage);
+        PlayerId sender = new PlayerId(UUID.randomUUID());
+        PlayerId firstRecipient = new PlayerId(UUID.randomUUID());
+        PlayerId secondRecipient = new PlayerId(UUID.randomUUID());
+        NamespacedId currency = NamespacedId.parse("demo:coin");
+        try {
+            economy.deposit(sender, currency, 100, TransactionId.create()).toCompletableFuture().join();
+            var first = economy.transfer(sender, firstRecipient, currency, 80, TransactionId.create())
+                    .toCompletableFuture();
+            var second = economy.transfer(sender, secondRecipient, currency, 80, TransactionId.create())
+                    .toCompletableFuture();
+            CompletableFuture.allOf(first, second).join();
+
+            long senderBalance = economy.balance(sender, currency).toCompletableFuture().join().amount();
+            long credited = economy.balance(firstRecipient, currency).toCompletableFuture().join().amount()
+                    + economy.balance(secondRecipient, currency).toCompletableFuture().join().amount();
+            assertEquals(20, senderBalance);
+            assertEquals(80, credited);
         } finally {
             storage.closeAsync().toCompletableFuture().join();
         }
