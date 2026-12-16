@@ -34,7 +34,7 @@ class ContentSnapshotTest {
         NamespacedId id = NamespacedId.parse("demo:ore");
         ContentDefinition other = definition(NamespacedId.parse("demo:other"));
         assertThrows(IllegalArgumentException.class, () -> new ContentSnapshot(0, Map.of(id, other)));
-        assertThrows(NullPointerException.class, () -> new ContentDefinition(
+        assertThrows(IllegalArgumentException.class, () -> new ContentDefinition(
                 id, NamespacedId.parse("spectre:item"), NamespacedId.parse("demo:pack"), 0, "raw"));
     }
 }
