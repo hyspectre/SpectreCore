@@ -35,17 +35,19 @@ public record PackManifest(
         });
         dependencies = Collections.unmodifiableMap(dependencyCopy);
 
-        TreeSet<NamespacedId> requiredCopy = new TreeSet<>(requiredCapabilities);
-        TreeSet<NamespacedId> optionalCopy = new TreeSet<>(optionalCapabilities);
-        if (requiredCopy.contains(null) || optionalCopy.contains(null)) {
-            throw new NullPointerException("capability id");
+        TreeSet<NamespacedId> requiredCopy = new TreeSet<>();
+        for (NamespacedId capability : requiredCapabilities) {
+            requiredCopy.add(Objects.requireNonNull(capability, "required capability"));
         }
-        requiredCopy.retainAll(optionalCopy);
-        if (!requiredCopy.isEmpty()) {
+        TreeSet<NamespacedId> optionalCopy = new TreeSet<>();
+        for (NamespacedId capability : optionalCapabilities) {
+            optionalCopy.add(Objects.requireNonNull(capability, "optional capability"));
+        }
+        TreeSet<NamespacedId> overlap = new TreeSet<>(requiredCopy);
+        overlap.retainAll(optionalCopy);
+        if (!overlap.isEmpty()) {
             throw new IllegalArgumentException("A capability cannot be both required and optional");
         }
-        requiredCopy = new TreeSet<>(requiredCapabilities);
-        optionalCopy = new TreeSet<>(optionalCapabilities);
         requiredCapabilities = Collections.unmodifiableSet(requiredCopy);
         optionalCapabilities = Collections.unmodifiableSet(optionalCopy);
     }
