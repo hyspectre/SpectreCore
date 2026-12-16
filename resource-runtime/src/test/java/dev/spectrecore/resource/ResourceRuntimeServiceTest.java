@@ -48,6 +48,9 @@ class ResourceRuntimeServiceTest {
         assertTrue(result.successful());
         assertEquals(1, service.snapshot().generation());
         assertTrue(service.snapshot().definitions().containsKey(resource.id()));
+        assertEquals(1, service.forTarget(
+                dev.spectrecore.api.resource.ResourceKind.MINING,
+                NamespacedId.parse("minecraft:stone")).size());
     }
 
     @Test
