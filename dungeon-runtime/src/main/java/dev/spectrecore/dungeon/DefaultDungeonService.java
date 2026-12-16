@@ -57,6 +57,7 @@ public final class DefaultDungeonService implements DungeonService {
     private final Map<DungeonRunId, MutableRun> runs = new LinkedHashMap<>();
     private final Map<PartyId, DungeonRunId> activeByParty = new HashMap<>();
     private final LongSupplier nanoTime;
+    private int activeRunCount;
 
     public DefaultDungeonService(LongSupplier nanoTime) {
         this.nanoTime = Objects.requireNonNull(nanoTime, "nanoTime");
@@ -75,6 +76,12 @@ public final class DefaultDungeonService implements DungeonService {
             return result(DungeonOperationStatus.PARTY_SIZE_INVALID, null);
         }
         long now = nanoTime.getAsLong();
+        for (DungeonRunId activeId : List.copyOf(activeByParty.values())) {
+            MutableRun active = runs.get(activeId);
+            if (active != null) {
+                expireIfNeeded(active, now);
+            }
+        }
         DungeonRunId existingId = activeByParty.get(party.id());
         if (existingId != null) {
             MutableRun existing = runs.get(existingId);
@@ -87,7 +94,7 @@ public final class DefaultDungeonService implements DungeonService {
                 activeByParty.remove(party.id());
             }
         }
-        if (activeByParty.size() >= MAX_ACTIVE_RUNS || !makeRoomForRun()) {
+        if (activeRunCount >= MAX_ACTIVE_RUNS || !makeRoomForRun()) {
             return result(DungeonOperationStatus.DUNGEON_FULL, null);
         }
 
@@ -96,6 +103,7 @@ public final class DefaultDungeonService implements DungeonService {
         MutableRun run = new MutableRun(id, definition, party, deadline);
         runs.put(id, run);
         activeByParty.put(party.id(), id);
+        activeRunCount++;
         return result(DungeonOperationStatus.SUCCESS, run);
     }
 
@@ -210,6 +218,7 @@ public final class DefaultDungeonService implements DungeonService {
         }
         run.status = terminalStatus;
         run.revision++;
+        activeRunCount--;
         activeByParty.remove(run.partyId, run.id);
         return result(DungeonOperationStatus.SUCCESS, run);
     }
@@ -218,6 +227,7 @@ public final class DefaultDungeonService implements DungeonService {
         if (run.status == DungeonRunStatus.ACTIVE && run.deadlineNanos - now <= 0) {
             run.status = DungeonRunStatus.EXPIRED;
             run.revision++;
+            activeRunCount--;
             activeByParty.remove(run.partyId, run.id);
         }
     }

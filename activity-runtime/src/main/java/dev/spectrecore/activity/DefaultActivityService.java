@@ -54,6 +54,7 @@ public final class DefaultActivityService implements ActivityService {
     private final Map<ActivityRunId, MutableRun> runs = new LinkedHashMap<>();
     private final Map<PlayerId, ActivityRunId> activeByPlayer = new HashMap<>();
     private final LongSupplier nanoTime;
+    private int activeRunCount;
 
     public DefaultActivityService(LongSupplier nanoTime) {
         this.nanoTime = Objects.requireNonNull(nanoTime, "nanoTime");
@@ -91,7 +92,7 @@ public final class DefaultActivityService implements ActivityService {
             }
         }
         if (activeByPlayer.size() + copy.size() > 100_000
-                || activeCount() >= MAX_ACTIVE_RUNS || !makeRoom()) {
+                || activeRunCount >= MAX_ACTIVE_RUNS || !makeRoom()) {
             return result(ActivityOperationStatus.RUN_LIMIT_REACHED, null);
         }
         ActivityRunId id = ActivityRunId.create();
@@ -99,6 +100,7 @@ public final class DefaultActivityService implements ActivityService {
                 id, definition, copy, now, now + definition.maximumDuration().toNanos());
         runs.put(id, run);
         copy.forEach(player -> activeByPlayer.put(player, id));
+        activeRunCount++;
         return result(ActivityOperationStatus.SUCCESS, run);
     }
 
@@ -193,6 +195,7 @@ public final class DefaultActivityService implements ActivityService {
         }
         run.status = status;
         run.revision++;
+        activeRunCount--;
         run.participants.forEach(player -> activeByPlayer.remove(player, run.id));
         return result(ActivityOperationStatus.SUCCESS, run);
     }
@@ -201,21 +204,9 @@ public final class DefaultActivityService implements ActivityService {
         if (run.status == ActivityRunStatus.ACTIVE && run.deadline - now <= 0) {
             run.status = ActivityRunStatus.EXPIRED;
             run.revision++;
+            activeRunCount--;
             run.participants.forEach(player -> activeByPlayer.remove(player, run.id));
         }
-    }
-
-    private int activeCount() {
-        int count = 0;
-        for (MutableRun run : runs.values()) {
-            if (run.status == ActivityRunStatus.ACTIVE) {
-                expireIfNeeded(run, nanoTime.getAsLong());
-                if (run.status == ActivityRunStatus.ACTIVE) {
-                    count++;
-                }
-            }
-        }
-        return count;
     }
 
     private boolean makeRoom() {
