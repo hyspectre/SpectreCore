@@ -69,4 +69,22 @@ class DefaultActivityServiceTest {
         assertEquals(ActivityOperationStatus.RUN_NOT_ACTIVE,
                 service.recordScore(expired.id(), first, 1, TransactionId.create()).status());
     }
+    @Test
+    void startReclaimsExpiredRunsEvenWhenNobodyQueriesThem() {
+        AtomicLong clock = new AtomicLong();
+        DefaultActivityService service = new DefaultActivityService(clock::get);
+        PlayerId first = player();
+        PlayerId second = player();
+        var initial = service.start(new ActivityDefinition(
+                NamespacedId.parse("demo:short"), 2, 2,
+                Duration.ofSeconds(2), ActivityScoringMode.POINTS), List.of(first, second));
+        clock.addAndGet(Duration.ofSeconds(2).toNanos());
+
+        var replacement = service.start(definition(), List.of(player(), player()));
+
+        assertEquals(ActivityOperationStatus.SUCCESS, replacement.status());
+        assertEquals(ActivityRunStatus.EXPIRED,
+                service.find(initial.run().orElseThrow().id()).orElseThrow().status());
+    }
+
 }

@@ -92,4 +92,26 @@ class DefaultDungeonServiceTest {
         assertTrue(service.activeRunForParty(party.id()).isEmpty());
         assertEquals(DungeonOperationStatus.SUCCESS, service.start(shortDungeon, party).status());
     }
+    @Test
+    void startingAnotherPartyReclaimsUnobservedExpiredRuns() {
+        AtomicLong clock = new AtomicLong();
+        DefaultDungeonService service = new DefaultDungeonService(clock::get);
+        DungeonDefinition shortDungeon = new DungeonDefinition(
+                NamespacedId.parse("demo:short"), 1, 4, Duration.ofSeconds(2),
+                List.of(new DungeonStageDefinition(
+                        NamespacedId.parse("demo:stage"),
+                        List.of(new DungeonObjectiveDefinition(
+                                NamespacedId.parse("demo:objective"),
+                                NamespacedId.parse("spectre:event.test"),
+                                NamespacedId.parse("demo:target"), 1)))));
+        var first = service.start(shortDungeon, party(1));
+        clock.addAndGet(Duration.ofSeconds(2).toNanos());
+
+        var second = service.start(dungeon(), party(2));
+
+        assertEquals(DungeonOperationStatus.SUCCESS, second.status());
+        assertEquals(DungeonRunStatus.EXPIRED,
+                service.find(first.run().orElseThrow().id()).orElseThrow().status());
+    }
+
 }
