@@ -39,6 +39,7 @@ class ResourceDefinitionParserTest {
 
         assertEquals(ResourceKind.MINING, parsed.kind());
         assertEquals(Duration.ofMillis(2500), parsed.cooldown());
+        assertEquals(java.util.Set.of(NamespacedId.parse("minecraft:stone")), parsed.targets());
         assertEquals(2, parsed.lootTable().rolls());
         assertEquals(5, parsed.lootTable().entries().getFirst().weight());
     }
