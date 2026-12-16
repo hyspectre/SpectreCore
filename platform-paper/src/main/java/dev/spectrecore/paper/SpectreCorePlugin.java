@@ -158,8 +158,6 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 attributes = new DefaultAttributeService();
                 combat = new DefaultCombatService(attributes, CombatRuleSet.defaults());
                 statusEffects = new DefaultStatusEffectService();
-                productionRuntime = new ProductionRuntimeService(
-                        new RecipeDefinitionParser(), new DefaultCraftingService(), itemRuntime);
                 transactions = new DefaultTransactionExecutor(storage);
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
                 economy = new DefaultEconomyService(storage, transactions);
@@ -174,6 +172,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         new ContentDefinitionLoader(),
                         content);
                 itemRuntime = new ItemRuntimeService(new ItemDefinitionParser());
+                productionRuntime = new ProductionRuntimeService(
+                        new RecipeDefinitionParser(), new DefaultCraftingService(), itemRuntime);
                 resourceRuntime = new ResourceRuntimeService(
                         new ResourceDefinitionParser(), itemRuntime, loot, cooldowns,
                         RandomGenerator::getDefault);
