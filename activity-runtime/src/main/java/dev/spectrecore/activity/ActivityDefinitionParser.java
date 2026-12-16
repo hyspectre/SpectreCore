@@ -44,7 +44,7 @@ public final class ActivityDefinitionParser {
         int minimum = (int) integer(fields.get("minimum-participants"), 1, 1, 256);
         int maximum = (int) integer(fields.get("maximum-participants"), 16, 1, 256);
         long duration = integer(fields.get("maximum-duration-seconds"), 900, 1, 86_400);
-        Object modeValue = fields.getOrDefault("scoring-mode", "POINTS");
+        Object modeValue = fields.containsKey("scoring-mode") ? fields.get("scoring-mode") : "POINTS";
         if (!(modeValue instanceof String modeText)) {
             throw new ContentPackException("Activity scoring-mode must be a string");
         }
