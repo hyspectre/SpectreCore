@@ -3,10 +3,10 @@ package dev.spectrecore.paper;
 import dev.spectrecore.api.capability.CapabilityStatus;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
+import dev.spectrecore.api.player.PlayerProfileRepository;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
 import dev.spectrecore.content.pack.ContentPackDiscovery;
-import dev.spectrecore.content.pack.ContentReloadResult;
 import dev.spectrecore.content.pack.ContentRuntimeService;
 import dev.spectrecore.content.pack.PackDependencyResolver;
 import dev.spectrecore.content.pack.PackManifestLoader;
@@ -14,6 +14,7 @@ import dev.spectrecore.content.pack.PackVersion;
 import dev.spectrecore.events.DefaultEventBus;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
+import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
 import dev.spectrecore.storage.sqlite.SqliteStorageProvider;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -34,6 +35,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private DefaultCapabilityRegistry capabilities;
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
+    private PlayerProfileRepository playerProfiles;
     private DefaultEventBus events;
     private volatile SqliteStorageProvider storage;
 
@@ -93,6 +95,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = new DefaultEventBus((event, failure) ->
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
+                playerProfiles = new DefaultPlayerProfileRepository(storage);
                 contentRuntime = new ContentRuntimeService(
                         new ContentPackDiscovery(new PackManifestLoader()),
                         new PackDependencyResolver(),
@@ -102,6 +105,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         NamespacedId.parse("spectre:core.runtime"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:persistence.sqlite"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(
+                        NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
             }
 
@@ -109,6 +114,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             public void stop() {
                 events = null;
                 contentRuntime = null;
+                playerProfiles = null;
                 content = null;
                 capabilities = null;
             }
@@ -230,6 +236,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
         if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
             sender.sendMessage("SpectreCore: " + (runtime != null ? runtime.state() : "STARTING"));
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
+            sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Content generation: " + (content != null ? content.current().generation() : 0));
             sender.sendMessage("Capabilities generation: "
                     + (capabilities != null ? capabilities.snapshot().generation() : 0));
