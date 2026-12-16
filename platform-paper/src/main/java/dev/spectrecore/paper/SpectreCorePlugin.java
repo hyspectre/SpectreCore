@@ -41,6 +41,7 @@ import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
 import dev.spectrecore.paper.dungeon.DungeonProgressListener;
+import dev.spectrecore.paper.production.PaperCraftingAdapter;
 import dev.spectrecore.paper.player.PlayerProfileManager;
 import dev.spectrecore.paper.player.PlayerProfileListener;
 import dev.spectrecore.progression.ProgressionDefinitionParser;
@@ -117,6 +118,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ActivityService activityService;
     private ActivityRuntimeService activityRuntime;
     private PaperItemAdapter itemAdapter;
+    private PaperCraftingAdapter craftingAdapter;
     private PlayerProfileRepository playerProfiles;
     private PlayerProfileManager profileManager;
     private EconomyService economy;
@@ -229,6 +231,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         new ResourceDefinitionParser(), itemRuntime, loot, cooldowns,
                         RandomGenerator::getDefault);
                 itemAdapter = new PaperItemAdapter(SpectreCorePlugin.this);
+                craftingAdapter = new PaperCraftingAdapter(
+                        productionRuntime, itemRuntime, itemAdapter);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.runtime"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
@@ -286,6 +290,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 activityRuntime = null;
                 activityService = null;
                 itemAdapter = null;
+                craftingAdapter = null;
                 playerProfiles = null;
                 economy = null;
                 progression = null;
@@ -614,6 +619,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
 
     private boolean executeCommand(
             CommandSender sender, Command command, String label, String[] args) {
+        if (args.length >= 1 && args[0].equalsIgnoreCase("craft")) {
+            craftCommand(sender, args);
+            return true;
+        }
         if (args.length >= 1 && args[0].equalsIgnoreCase("party")) {
             partyCommand(sender, args);
             return true;
@@ -671,8 +680,43 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return true;
         }
         sender.sendMessage("Usage: /" + label
-                + " <status|reload|give|party|dungeon>");
+                + " <status|reload|give|craft|party|dungeon>");
         return true;
+    }
+
+    private void craftCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command can only be used by a player.");
+            return;
+        }
+        if (craftingAdapter == null || productionRuntime == null) {
+            sender.sendMessage("The production service is not ready.");
+            return;
+        }
+        if (args.length < 2 || args.length > 3) {
+            sender.sendMessage("Usage: /spectrecore craft <recipe-id> [crafts]");
+            return;
+        }
+        NamespacedId recipeId;
+        try {
+            recipeId = NamespacedId.parse(args[1]);
+        } catch (IllegalArgumentException failure) {
+            sender.sendMessage("Invalid recipe ID.");
+            return;
+        }
+        int crafts = 1;
+        if (args.length == 3) {
+            try {
+                crafts = Integer.parseInt(args[2]);
+            } catch (NumberFormatException failure) {
+                sender.sendMessage("Craft count must be a number.");
+                return;
+            }
+        }
+        var plan = craftingAdapter.craft(player, recipeId, crafts);
+        sender.sendMessage(plan.status() == dev.spectrecore.api.production.CraftingPlanStatus.SUCCESS
+                ? "Crafted " + crafts + "x " + recipeId + "."
+                : "Crafting failed: " + plan.detail());
     }
 
     private void partyCommand(CommandSender sender, String[] args) {
