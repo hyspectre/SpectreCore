@@ -52,14 +52,13 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
         Objects.requireNonNull(plan, "plan");
         StorageKey ledgerKey = ledgerKey(plan.id());
         for (StorageCondition condition : plan.conditions()) {
-            if (condition.key().equals(ledgerKey)) {
+            if (condition.key().namespace().equals(LEDGER_NAMESPACE)) {
                 return CompletableFuture.failedFuture(
-                        new IllegalArgumentException("Transaction plan cannot control its ledger condition"));
+                        new IllegalArgumentException("Transaction plan cannot inspect the transaction ledger"));
             }
         }
         for (StorageMutation mutation : plan.mutations()) {
-            if (mutation.key().equals(ledgerKey)
-                    || mutation.key().namespace().equals(LEDGER_NAMESPACE)) {
+            if (mutation.key().namespace().equals(LEDGER_NAMESPACE)) {
                 return CompletableFuture.failedFuture(
                         new IllegalArgumentException("Transaction plan cannot mutate the transaction ledger"));
             }

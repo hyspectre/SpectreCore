@@ -4,8 +4,8 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 
 ## Modules
 
-- `api`: platform-independent contracts, identifiers, player profiles, item models, economy and resource models.
-- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, economy ledger, cooldown service, loot roller and item-stack rules.
+- `api`: platform-independent contracts, identifiers, player profiles, item models, economy, progression and resource models.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy ledger, progression service, cooldown service, loot roller and item-stack rules.
 - `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
 - `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
 - `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
@@ -96,7 +96,7 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 ## Runtime commands
 
-- `/spectrecore status`: runtime, storage, profile, economy, content, item and resource status.
+- `/spectrecore status`: runtime, storage, transaction, profile, economy, progression, content, item and resource status.
 - `/spectrecore reload`: reload content packs and rebuild typed item/resource catalogs.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
 
@@ -104,7 +104,9 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 - SQLite-backed player profiles with optimistic revision checks.
 - Atomic multi-record storage compare-and-set.
-- Persistent economy balances with an append-only, idempotent transaction ledger.
+- Shared idempotent transaction ledger used by domain services.
+- Persistent economy balances with append-only transaction records.
+- Persistent experience tracks with cumulative thresholds and idempotent grants.
 - Bounded monotonic cooldown service.
 - Weighted loot rolling with bounded output and item-stack splitting.
 - Platform-neutral item instances, immutable item catalogs and Paper PDC identity.
@@ -118,11 +120,11 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 - Never perform blocking storage or file I/O on the server thread.
 - Keep lifecycle startup ordered and shutdown reversed.
 - Persist versioned data; do not use Java object serialization.
-- Keep economic mutations and their ledger records in one atomic storage batch.
+- Keep economic and progression mutations with their idempotency records in one atomic storage batch.
 - Add tests for contracts, failure paths and concurrency-sensitive behavior.
 
 ## Current implementation status
 
-The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, atomic economy operations, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
+The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, a shared transaction coordinator, persistent economy and progression services, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
 
-This is still an alpha framework, not a finished production release. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world, activity, progression engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
+This is still an alpha framework, not a finished production release. Progression tracks are currently supplied programmatically; pack parsing and player-facing progression UI are pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world, activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
