@@ -4,13 +4,14 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 
 ## Modules
 
-- `api`: platform-independent contracts, identifiers, player profiles and item models.
-- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository and shared item-stack rules.
+- `api`: platform-independent contracts, identifiers, player profiles, item models, economy and resource models.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, economy ledger, cooldown service, loot roller and item-stack rules.
 - `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
 - `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
-- `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue and atomic compare-and-set.
+- `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
 - `item-runtime`: typed item-definition parser and generation-based item catalog.
-- `platform-paper`: Paper entry point, async bootstrap, content reload and diagnostics.
+- `resource-runtime`: generic mining, fishing, farming, foraging and hunting action service with tool-tag checks, loot and cooldown rules.
+- `platform-paper`: Paper entry point, async bootstrap, Paper item adapter, content reload and diagnostics.
 
 ## Requirements
 
@@ -39,6 +40,8 @@ plugins/SpectreCore/content-packs/
     definitions/
       items/
         copper_ore.yml
+      resources/
+        copper_vein.yml
 ```
 
 Minimal `manifest.yml`:
@@ -52,7 +55,7 @@ required-capabilities: []
 optional-capabilities: []
 ```
 
-Current item definition format:
+Item definition:
 
 ```yaml
 id: demo:copper_ore
@@ -67,14 +70,45 @@ properties:
   grade: common
 ```
 
+Resource definition:
+
+```yaml
+id: demo:copper_vein
+type: spectre:resource
+schema-version: 1
+kind: mining
+cooldown-ms: 2500
+required-tool-tags:
+  - spectre:tool.pickaxe
+loot-table:
+  id: demo:copper_drops
+  rolls: 2
+  entries:
+    - item: demo:copper_ore
+      weight: 5
+      min: 1
+      max: 3
+```
+
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
-Run `/spectrecore reload` to discover and validate packs off the server thread. A failed content reload preserves the previous active content snapshot. Item definitions are then projected into their own immutable catalog; an item-catalog failure does not corrupt the previous item catalog.
+Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item and resource catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Item and resource engine failures are isolated from unrelated content definitions.
 
 ## Runtime commands
 
-- `/spectrecore status`: runtime, storage, profile, content and item-catalog status.
-- `/spectrecore reload`: reload content packs and rebuild the item catalog.
+- `/spectrecore status`: runtime, storage, profile, economy, content, item and resource status.
+- `/spectrecore reload`: reload content packs and rebuild typed item/resource catalogs.
+- `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
+
+## Implemented shared systems
+
+- SQLite-backed player profiles with optimistic revision checks.
+- Atomic multi-record storage compare-and-set.
+- Persistent economy balances with an append-only, idempotent transaction ledger.
+- Bounded monotonic cooldown service.
+- Weighted loot rolling with bounded output and item-stack splitting.
+- Platform-neutral item instances, immutable item catalogs and Paper PDC identity.
+- Generic resource gathering service for mining, fishing, farming, foraging and hunting definitions.
 
 ## Engineering rules
 
@@ -84,10 +118,11 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 - Never perform blocking storage or file I/O on the server thread.
 - Keep lifecycle startup ordered and shutdown reversed.
 - Persist versioned data; do not use Java object serialization.
+- Keep economic mutations and their ledger records in one atomic storage batch.
 - Add tests for contracts, failure paths and concurrency-sensitive behavior.
 
 ## Current implementation status
 
-The executable foundation includes Paper bootstrap, SQLite persistence, optimistic player-profile writes, capabilities, lifecycle coordination, event dispatch, content-pack loading, atomic content snapshots and typed item catalogs.
+The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, atomic economy operations, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
 
-The twelve planned RPG Engines are not all implemented yet. Production systems such as combat, equipment, economy, quests, dungeons, fishing and the SpectreScript execution runtime remain future implementation work. This repository is an active alpha, not a finished production release.
+This is still an alpha framework, not a finished production release. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world, activity, progression engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
