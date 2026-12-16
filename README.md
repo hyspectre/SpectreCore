@@ -8,7 +8,8 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 - `core-runtime`: shared runtime services, capability publication and lifecycle coordination.
 - `content-runtime`: immutable content snapshots and atomic generation replacement.
 - `event-runtime`: typed synchronous domain event dispatch.
-- `platform-paper`: Paper entry point and platform adapter.
+- `storage-sqlite`: asynchronous SQLite persistence with a bounded single-writer queue.
+- `platform-paper`: Paper entry point, asynchronous storage bootstrap and platform diagnostics.
 
 ## Requirements
 
@@ -23,11 +24,11 @@ gradle clean test
 gradle :platform-paper:build
 ```
 
-The Paper plugin artifact is produced by `platform-paper/build/libs` and includes SpectreCore runtime modules. Paper API remains provided by the server.
+The Paper plugin artifact is produced by `platform-paper/build/libs` and includes SpectreCore runtime modules and SQLite JDBC. Paper API remains provided by the server.
 
 ## Runtime command
 
-`/spectrecore status` reports runtime state and current registry generations.
+`/spectrecore status` reports runtime state, persistence readiness and registry generations.
 
 ## Engineering rules
 
@@ -40,4 +41,4 @@ The Paper plugin artifact is produced by `platform-paper/build/libs` and include
 
 ## Current status
 
-Early executable foundation. The Paper bootstrap, lifecycle, event dispatch, capability registry and content snapshot registry exist. RPG Engines, persistent storage, content-pack parsing and SpectreScript are not implemented yet.
+Early executable foundation. Paper bootstrap, lifecycle, event dispatch, capability registry, immutable content snapshots and SQLite persistence exist. RPG Engines, transaction ledger, content-pack parsing and SpectreScript are not implemented yet.
