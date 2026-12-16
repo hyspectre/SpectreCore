@@ -123,6 +123,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private PlayerProfileRepository playerProfiles;
     private PlayerProfileManager profileManager;
     private EconomyService economy;
+    private NamespacedId defaultCurrency;
     private ProgressionService progression;
     private TransactionExecutor transactions;
     private DefaultCooldownService cooldowns;
@@ -145,6 +146,15 @@ public final class SpectreCorePlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
+        try {
+            defaultCurrency = NamespacedId.parse(
+                    getConfig().getString("economy.default-currency", "spectre:coin"));
+        } catch (IllegalArgumentException failure) {
+            getLogger().severe("Invalid economy.default-currency setting: " + failure.getMessage());
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         getCommand("spectrecore").setExecutor(this::executeCommand);
         SqliteStorageProvider.open(getDataFolder().toPath().resolve("spectrecore.db"), 256)
                 .whenComplete((provider, failure) -> {
@@ -643,6 +653,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
             progressionCommand(sender, args);
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("money")) {
+            moneyCommand(sender, args);
+            return true;
+        }
         if ((args.length == 1 && (args[0].equalsIgnoreCase("status")
                 || args[0].equalsIgnoreCase("reload")))
                 || (args.length >= 1 && args[0].equalsIgnoreCase("give"))) {
@@ -692,7 +706,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return true;
         }
         sender.sendMessage("Usage: /" + label
-                + " <status|reload|give|craft|party|dungeon|quest|progression>");
+                + " <status|reload|give|craft|party|dungeon|quest|progression|money>");
         return true;
     }
 
@@ -806,6 +820,141 @@ public final class SpectreCorePlugin extends JavaPlugin {
             }
             default -> sender.sendMessage(
                     "Usage: /spectrecore party <create|invite|accept|invites|leave|disband>");
+        }
+    }
+
+    private void moneyCommand(CommandSender sender, String[] args) {
+        if (economy == null || defaultCurrency == null) {
+            sender.sendMessage("The economy service is not ready.");
+            return;
+        }
+        if (args.length == 2 && args[1].equalsIgnoreCase("balance")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Console usage: /spectrecore money balance <player>");
+                return;
+            }
+            showBalance(sender, new PlayerId(player.getUniqueId()));
+            return;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("balance")) {
+            if (!sender.hasPermission("spectrecore.admin")) {
+                sender.sendMessage("You do not have permission to inspect another player's balance.");
+                return;
+            }
+            Player target = getServer().getPlayerExact(args[2]);
+            if (target == null) {
+                sender.sendMessage("That player is not online.");
+                return;
+            }
+            showBalance(sender, new PlayerId(target.getUniqueId()));
+            return;
+        }
+        if (args.length == 4 && args[1].equalsIgnoreCase("pay")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Only players can transfer currency.");
+                return;
+            }
+            Player target = getServer().getPlayerExact(args[2]);
+            if (target == null) {
+                sender.sendMessage("That player is not online.");
+                return;
+            }
+            long amount = parseCurrencyAmount(sender, args[3]);
+            if (amount < 1) {
+                return;
+            }
+            PlayerId source = new PlayerId(player.getUniqueId());
+            PlayerId destination = new PlayerId(target.getUniqueId());
+            economy.transfer(source, destination, defaultCurrency, amount,
+                    dev.spectrecore.api.id.TransactionId.create()).whenComplete((result, failure) -> {
+                scheduleMessage(() -> {
+                    if (failure != null) {
+                        sender.sendMessage("Transfer failed: " + failure.getMessage());
+                    } else if (result.status() == dev.spectrecore.api.economy.TransferStatus.APPLIED) {
+                        sender.sendMessage("Sent " + amount + " " + defaultCurrency + " to " + target.getName()
+                                + ". Balance: " + result.senderBalance().amount());
+                        target.sendMessage("Received " + amount + " " + defaultCurrency + " from "
+                                + player.getName() + ". Balance: " + result.recipientBalance().amount());
+                    } else {
+                        sender.sendMessage("Transfer not completed: " + result.status());
+                    }
+                });
+            });
+            return;
+        }
+        if ((args.length == 4) && (args[1].equalsIgnoreCase("give")
+                || args[1].equalsIgnoreCase("take"))) {
+            if (!sender.hasPermission("spectrecore.admin")) {
+                sender.sendMessage("You do not have permission to modify player balances.");
+                return;
+            }
+            Player target = getServer().getPlayerExact(args[2]);
+            if (target == null) {
+                sender.sendMessage("That player is not online.");
+                return;
+            }
+            long amount = parseCurrencyAmount(sender, args[3]);
+            if (amount < 1) {
+                return;
+            }
+            PlayerId targetId = new PlayerId(target.getUniqueId());
+            var operation = args[1].equalsIgnoreCase("give")
+                    ? economy.deposit(targetId, defaultCurrency, amount,
+                            dev.spectrecore.api.id.TransactionId.create())
+                    : economy.withdraw(targetId, defaultCurrency, amount,
+                            dev.spectrecore.api.id.TransactionId.create());
+            operation.whenComplete((result, failure) -> scheduleMessage(() -> {
+                if (failure != null) {
+                    sender.sendMessage("Economy operation failed: " + failure.getMessage());
+                } else {
+                    sender.sendMessage("Economy result: " + result.status()
+                            + "; balance " + result.balance().amount() + " " + defaultCurrency + ".");
+                    target.sendMessage("Your balance is now "
+                            + result.balance().amount() + " " + defaultCurrency + ".");
+                }
+            }));
+            return;
+        }
+        sender.sendMessage("Usage: /spectrecore money <balance [player]|pay <player> <amount>"
+                + "|give <player> <amount>|take <player> <amount>>");
+    }
+
+    private long parseCurrencyAmount(CommandSender sender, String text) {
+        try {
+            long amount = Long.parseLong(text);
+            if (amount < 1 || amount > 1_000_000_000_000L) {
+                sender.sendMessage("Amount must be between 1 and 1000000000000.");
+                return -1;
+            }
+            return amount;
+        } catch (NumberFormatException failure) {
+            sender.sendMessage("Amount must be a whole number.");
+            return -1;
+        }
+    }
+
+    private void showBalance(CommandSender sender, PlayerId playerId) {
+        economy.balance(playerId, defaultCurrency).whenComplete((balance, failure) ->
+                scheduleMessage(() -> {
+                    if (failure != null) {
+                        sender.sendMessage("Could not load balance: " + failure.getMessage());
+                    } else {
+                        sender.sendMessage("Balance: " + balance.amount() + " " + defaultCurrency + ".");
+                    }
+                }));
+    }
+
+    private void scheduleMessage(Runnable action) {
+        try {
+            getServer().getScheduler().runTask(this, () -> {
+                if (!shuttingDown.get()) {
+                    action.run();
+                }
+            });
+        } catch (RuntimeException failure) {
+            if (!shuttingDown.get()) {
+                getLogger().warning("Could not schedule economy result: " + failure.getMessage());
+            }
         }
     }
 
