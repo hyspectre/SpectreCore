@@ -5,6 +5,7 @@ import dev.spectrecore.api.combat.CombatService;
 import dev.spectrecore.api.combat.CombatRuleSet;
 import dev.spectrecore.api.combat.StatusEffectService;
 import dev.spectrecore.api.production.RecipeReloadResult;
+import dev.spectrecore.api.equipment.EquipmentReloadResult;
 import dev.spectrecore.api.attribute.AttributeService;
 import dev.spectrecore.api.economy.EconomyService;
 import dev.spectrecore.api.id.NamespacedId;
@@ -37,6 +38,9 @@ import dev.spectrecore.combat.DefaultStatusEffectService;
 import dev.spectrecore.production.ProductionRuntimeService;
 import dev.spectrecore.production.RecipeDefinitionParser;
 import dev.spectrecore.production.DefaultCraftingService;
+import dev.spectrecore.equipment.DefaultEquipmentService;
+import dev.spectrecore.equipment.EquipmentDefinitionParser;
+import dev.spectrecore.equipment.EquipmentRuntimeService;
 import dev.spectrecore.runtime.cooldown.DefaultCooldownService;
 import dev.spectrecore.runtime.economy.DefaultEconomyService;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
@@ -76,6 +80,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private CombatService combat;
     private StatusEffectService statusEffects;
     private ProductionRuntimeService productionRuntime;
+    private EquipmentRuntimeService equipmentRuntime;
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
     private ItemRuntimeService itemRuntime;
@@ -96,7 +101,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             ItemReloadResult items,
             ResourceReloadResult resources,
             ProgressionReloadResult progression,
-            RecipeReloadResult recipes) {
+            RecipeReloadResult recipes,
+            EquipmentReloadResult equipment) {
     }
 
     @Override
@@ -174,6 +180,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 itemRuntime = new ItemRuntimeService(new ItemDefinitionParser());
                 productionRuntime = new ProductionRuntimeService(
                         new RecipeDefinitionParser(), new DefaultCraftingService(), itemRuntime);
+                equipmentRuntime = new EquipmentRuntimeService(
+                        new EquipmentDefinitionParser(), new DefaultEquipmentService(), itemRuntime);
                 resourceRuntime = new ResourceRuntimeService(
                         new ResourceDefinitionParser(), itemRuntime, loot, cooldowns,
                         RandomGenerator::getDefault);
@@ -192,6 +200,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         NamespacedId.parse("spectre:combat.status_effects"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:production.recipes"), CapabilityStatus.DEGRADED);
+                capabilities.setStatus(
+                        NamespacedId.parse("spectre:equipment.reforges"), CapabilityStatus.DEGRADED);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
@@ -247,10 +257,11 @@ public final class SpectreCorePlugin extends JavaPlugin {
         ResourceRuntimeService resourceService = resourceRuntime;
         ProgressionRuntimeService progressionService = progressionRuntime;
         ProductionRuntimeService productionService = productionRuntime;
+        EquipmentRuntimeService equipmentService = equipmentRuntime;
         DefaultCapabilityRegistry capabilityRegistry = capabilities;
         if (contentService == null || itemService == null || resourceService == null
                 || progressionService == null || productionService == null
-                || capabilityRegistry == null || shuttingDown.get()) {
+                || equipmentService == null || capabilityRegistry == null || shuttingDown.get()) {
             if (requester != null) {
                 requester.sendMessage("SpectreCore is not ready yet.");
             }
@@ -276,7 +287,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     ? progressionService.reload(contentResult.snapshot()) : null;
             RecipeReloadResult recipeResult = itemResult != null && itemResult.successful()
                     ? productionService.reload(contentResult.snapshot()) : null;
-            return new ReloadBundle(contentResult, itemResult, resourceResult, progressionResult, recipeResult);
+            EquipmentReloadResult equipmentResult = itemResult != null && itemResult.successful()
+                    ? equipmentService.reload(contentResult.snapshot()) : null;
+            return new ReloadBundle(contentResult, itemResult, resourceResult, progressionResult,
+                    recipeResult, equipmentResult);
         }).whenComplete((bundle, failure) -> {
             contentReloading.set(false);
             if (shuttingDown.get()) {
@@ -352,18 +366,33 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     int resourceCount = resourceRuntime.snapshot().definitions().size();
                     int progressionCount = progressionRuntime.snapshot().tracks().size();
                     int recipeCount = productionRuntime.snapshot().recipes().size();
+                    EquipmentReloadResult equipmentResult = bundle.equipment();
+                    if (equipmentResult == null) {
+                        capabilityRegistry.setStatus(
+                                NamespacedId.parse("spectre:equipment.reforges"), CapabilityStatus.DEGRADED);
+                    } else {
+                        capabilityRegistry.setStatus(
+                                NamespacedId.parse("spectre:equipment.reforges"),
+                                equipmentResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                        if (!equipmentResult.successful()) {
+                            equipmentResult.errors().forEach(error ->
+                                    getLogger().warning("Equipment engine: " + error));
+                        }
+                    }
+                    int reforgeCount = equipmentRuntime.snapshot().reforges().size();
                     getLogger().info("Loaded " + contentResult.loadedPacks().size()
                             + " content packs; content generation " + contentResult.snapshot().generation()
                             + ", item definitions " + itemResult.snapshot().definitions().size()
                             + ", resource definitions " + resourceCount
                             + ", progression tracks " + progressionCount
-                            + ", recipes " + recipeCount + ".");
+                            + ", recipes " + recipeCount
+                            + ", reforges " + reforgeCount + ".");
                     if (requester != null) {
                         requester.sendMessage("Content reloaded: " + contentResult.loadedPacks().size()
                                 + " packs; " + itemResult.snapshot().definitions().size()
                                 + " items; " + resourceCount + " resources; "
                                 + progressionCount + " progression tracks; "
-                                + recipeCount + " recipes.");
+                                + recipeCount + " recipes; " + reforgeCount + " reforges.");
                     }
                 });
             } catch (RuntimeException schedulingFailure) {
@@ -466,6 +495,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Status effects: " + (statusEffects != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Recipes: "
                     + (productionRuntime != null ? productionRuntime.snapshot().recipes().size() : 0));
+            sender.sendMessage("Reforges: "
+                    + (equipmentRuntime != null ? equipmentRuntime.snapshot().reforges().size() : 0));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Progression tracks: "

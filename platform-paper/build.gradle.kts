@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":progression-runtime"))
     implementation(project(":combat-runtime"))
     implementation(project(":production-runtime"))
+    implementation(project(":equipment-runtime"))
 }
 
 tasks.processResources {
