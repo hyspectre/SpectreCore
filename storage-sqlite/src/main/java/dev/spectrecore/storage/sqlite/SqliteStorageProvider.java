@@ -12,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -66,6 +67,7 @@ public final class SqliteStorageProvider implements StorageProvider {
 
     private void initialize(Path databaseFile) {
         try {
+            Class.forName("org.sqlite.JDBC");
             Path absolute = databaseFile.toAbsolutePath().normalize();
             Path parent = absolute.getParent();
             if (parent != null) {
@@ -113,22 +115,24 @@ public final class SqliteStorageProvider implements StorageProvider {
     @Override
     public CompletionStage<Optional<StorageValue>> read(StorageKey key) {
         Objects.requireNonNull(key, "key");
-        return submit(() -> {
-            try (PreparedStatement statement = connection.prepareStatement("""
-                    SELECT schema_version, payload
-                    FROM sc_records
-                    WHERE namespace = ? AND record_key = ?
-                    """)) {
-                statement.setString(1, key.namespace().toString());
-                statement.setString(2, key.key());
-                try (ResultSet result = statement.executeQuery()) {
-                    if (!result.next()) {
-                        return Optional.empty();
-                    }
-                    return Optional.of(new StorageValue(result.getInt(1), result.getBytes(2)));
+        return submit(() -> readSync(key));
+    }
+
+    private Optional<StorageValue> readSync(StorageKey key) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT schema_version, payload
+                FROM sc_records
+                WHERE namespace = ? AND record_key = ?
+                """)) {
+            statement.setString(1, key.namespace().toString());
+            statement.setString(2, key.key());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
                 }
+                return Optional.of(new StorageValue(result.getInt(1), result.getBytes(2)));
             }
-        });
+        }
     }
 
     @Override
@@ -147,17 +151,62 @@ public final class SqliteStorageProvider implements StorageProvider {
                 }
                 connection.commit();
             } catch (Exception failure) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackFailure) {
-                    failure.addSuppressed(rollbackFailure);
-                }
+                rollback(failure);
                 throw failure;
             } finally {
                 connection.setAutoCommit(true);
             }
             return null;
         });
+    }
+
+    @Override
+    public CompletionStage<Boolean> compareAndSet(
+            StorageKey key, Optional<StorageValue> expected, Optional<StorageValue> replacement) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(expected, "expected");
+        Objects.requireNonNull(replacement, "replacement");
+        return submit(() -> {
+            connection.setAutoCommit(false);
+            try {
+                Optional<StorageValue> current = readSync(key);
+                if (!sameValue(current, expected)) {
+                    connection.rollback();
+                    return false;
+                }
+                if (replacement.isPresent()) {
+                    upsert(new StorageMutation.Upsert(key, replacement.orElseThrow()));
+                } else {
+                    delete(new StorageMutation.Delete(key));
+                }
+                connection.commit();
+                return true;
+            } catch (Exception failure) {
+                rollback(failure);
+                throw failure;
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        });
+    }
+
+    private static boolean sameValue(
+            Optional<StorageValue> left, Optional<StorageValue> right) {
+        if (left.isEmpty() || right.isEmpty()) {
+            return left.isEmpty() && right.isEmpty();
+        }
+        StorageValue first = left.orElseThrow();
+        StorageValue second = right.orElseThrow();
+        return first.schemaVersion() == second.schemaVersion()
+                && Arrays.equals(first.payload(), second.payload());
+    }
+
+    private void rollback(Exception failure) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackFailure) {
+            failure.addSuppressed(rollbackFailure);
+        }
     }
 
     private void upsert(StorageMutation.Upsert mutation) throws SQLException {
