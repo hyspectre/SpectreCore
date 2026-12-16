@@ -40,7 +40,7 @@ public final class PlayerProfileManager {
         }
         PlayerId id = new PlayerId(player.getUniqueId());
         String name = player.getName();
-        String locale = normalizeLocale(player.getLocale());
+        String locale = normalizeLocale(player.locale().toLanguageTag());
         CompletableFuture<PlayerProfile> operation =
                 touch(id, name, locale, Instant.now(), 0).toCompletableFuture();
         track(operation);
