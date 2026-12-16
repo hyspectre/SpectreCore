@@ -35,6 +35,8 @@ class ResourceRuntimeServiceTest {
                 id: demo:node
                 type: spectre:resource
                 kind: mining
+                targets:
+                  - minecraft:stone
                 loot-table:
                   id: demo:loot
                   entries:
