@@ -6,6 +6,7 @@ import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.lifecycle.RuntimeComponent;
 import dev.spectrecore.api.player.PlayerProfileRepository;
 import dev.spectrecore.api.progression.ProgressionService;
+import dev.spectrecore.api.progression.ProgressionReloadResult;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
 import dev.spectrecore.content.pack.ContentPackDiscovery;
@@ -19,6 +20,8 @@ import dev.spectrecore.item.ItemDefinitionParser;
 import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
+import dev.spectrecore.progression.ProgressionDefinitionParser;
+import dev.spectrecore.progression.ProgressionRuntimeService;
 import dev.spectrecore.resource.ResourceDefinitionParser;
 import dev.spectrecore.resource.ResourceRuntimeService;
 import dev.spectrecore.api.resource.ResourceReloadResult;
@@ -51,6 +54,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             NamespacedId.parse("spectre:item.catalog");
     private static final NamespacedId RESOURCE_CAPABILITY =
             NamespacedId.parse("spectre:resource.runtime");
+    private static final NamespacedId PROGRESSION_CAPABILITY =
+            NamespacedId.parse("spectre:progression.tracks");
 
     private final AtomicBoolean shuttingDown = new AtomicBoolean();
     private final AtomicBoolean contentReloading = new AtomicBoolean();
@@ -60,6 +65,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ContentRuntimeService contentRuntime;
     private ItemRuntimeService itemRuntime;
     private ResourceRuntimeService resourceRuntime;
+    private ProgressionRuntimeService progressionRuntime;
     private PaperItemAdapter itemAdapter;
     private PlayerProfileRepository playerProfiles;
     private EconomyService economy;
@@ -71,7 +77,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private volatile SqliteStorageProvider storage;
 
     private record ReloadBundle(
-            ContentReloadResult content, ItemReloadResult items, ResourceReloadResult resources) {
+            ContentReloadResult content,
+            ItemReloadResult items,
+            ResourceReloadResult resources,
+            ProgressionReloadResult progression) {
     }
 
     @Override
@@ -134,6 +143,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
                 economy = new DefaultEconomyService(storage, transactions);
                 progression = new DefaultProgressionService(storage, transactions);
+                progressionRuntime = new ProgressionRuntimeService(
+                        new ProgressionDefinitionParser(), progression);
                 cooldowns = new DefaultCooldownService();
                 loot = new DefaultLootService();
                 contentRuntime = new ContentRuntimeService(
@@ -156,8 +167,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:economy.ledger"), CapabilityStatus.AVAILABLE);
-                capabilities.setStatus(
-                        NamespacedId.parse("spectre:progression.tracks"), CapabilityStatus.AVAILABLE);
+                capabilities.setStatus(PROGRESSION_CAPABILITY, CapabilityStatus.DEGRADED);
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.cooldowns"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
@@ -173,6 +183,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 contentRuntime = null;
                 itemRuntime = null;
                 resourceRuntime = null;
+                progressionRuntime = null;
                 itemAdapter = null;
                 playerProfiles = null;
                 economy = null;
@@ -201,9 +212,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
         ContentRuntimeService contentService = contentRuntime;
         ItemRuntimeService itemService = itemRuntime;
         ResourceRuntimeService resourceService = resourceRuntime;
+        ProgressionRuntimeService progressionService = progressionRuntime;
         DefaultCapabilityRegistry capabilityRegistry = capabilities;
         if (contentService == null || itemService == null || resourceService == null
-                || capabilityRegistry == null || shuttingDown.get()) {
+                || progressionService == null || capabilityRegistry == null || shuttingDown.get()) {
             if (requester != null) {
                 requester.sendMessage("SpectreCore is not ready yet.");
             }
@@ -225,7 +237,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     ? itemService.reload(contentResult.snapshot()) : null;
             ResourceReloadResult resourceResult = itemResult != null && itemResult.successful()
                     ? resourceService.reload(contentResult.snapshot()) : null;
-            return new ReloadBundle(contentResult, itemResult, resourceResult);
+            ProgressionReloadResult progressionResult = contentResult.successful()
+                    ? progressionService.reload(contentResult.snapshot()) : null;
+            return new ReloadBundle(contentResult, itemResult, resourceResult, progressionResult);
         }).whenComplete((bundle, failure) -> {
             contentReloading.set(false);
             if (shuttingDown.get()) {
@@ -276,15 +290,26 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         }
                     }
 
+                    ProgressionReloadResult progressionResult = bundle.progression();
+                    capabilityRegistry.setStatus(PROGRESSION_CAPABILITY,
+                            progressionResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                    if (!progressionResult.successful()) {
+                        progressionResult.errors().forEach(error ->
+                                getLogger().warning("Progression engine: " + error));
+                    }
+
                     int resourceCount = resourceRuntime.snapshot().definitions().size();
+                    int progressionCount = progressionRuntime.snapshot().tracks().size();
                     getLogger().info("Loaded " + contentResult.loadedPacks().size()
                             + " content packs; content generation " + contentResult.snapshot().generation()
                             + ", item definitions " + itemResult.snapshot().definitions().size()
-                            + ", resource definitions " + resourceCount + ".");
+                            + ", resource definitions " + resourceCount
+                            + ", progression tracks " + progressionCount + ".");
                     if (requester != null) {
                         requester.sendMessage("Content reloaded: " + contentResult.loadedPacks().size()
                                 + " packs; " + itemResult.snapshot().definitions().size()
-                                + " items; " + resourceCount + " resources.");
+                                + " items; " + resourceCount + " resources; "
+                                + progressionCount + " progression tracks.");
                     }
                 });
             } catch (RuntimeException schedulingFailure) {
@@ -384,7 +409,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Transactions: " + (transactions != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Economy: " + (economy != null ? "READY" : "INITIALIZING"));
-            sender.sendMessage("Progression: " + (progression != null ? "READY" : "INITIALIZING"));
+            sender.sendMessage("Progression tracks: "
+                    + (progressionRuntime != null ? progressionRuntime.snapshot().tracks().size() : 0));
             sender.sendMessage("Content generation: " + (content != null ? content.current().generation() : 0));
             sender.sendMessage("Item definitions: "
                     + (itemRuntime != null ? itemRuntime.snapshot().definitions().size() : 0));
