@@ -15,13 +15,15 @@ public sealed interface Result<T, E> permits Result.Success, Result.Failure {
 
     boolean isSuccess();
 
+    @SuppressWarnings("unchecked")
     default <R> Result<R, E> map(Function<? super T, ? extends R> mapper) {
         Objects.requireNonNull(mapper, "mapper");
-        if (this instanceof Success<T, E> success) {
-            return Result.success(mapper.apply(success.value()));
+        if (this instanceof Success<?, ?> success) {
+            T value = (T) success.value();
+            return Result.success(mapper.apply(value));
         }
-        Failure<T, E> failure = (Failure<T, E>) this;
-        return Result.failure(failure.error());
+        Failure<?, ?> failure = (Failure<?, ?>) this;
+        return Result.failure((E) failure.error());
     }
 
     record Success<T, E>(T value) implements Result<T, E> {
