@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /**
  * Coordinates component startup and reverse-order shutdown.
- * A failed startup rolls back every component that completed startup.
+ * A failed startup rolls back the failing component and every earlier component.
  */
 public final class SpectreCoreRuntime {
     private final List<RuntimeComponent> components;
@@ -37,8 +37,9 @@ public final class SpectreCoreRuntime {
         state = RuntimeState.STARTING;
         try {
             for (RuntimeComponent component : components) {
-                component.start();
+                // Register before start so partial initialization is also rolled back.
                 started.add(component);
+                component.start();
             }
             state = RuntimeState.RUNNING;
         } catch (Exception startupFailure) {

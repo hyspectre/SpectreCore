@@ -1,5 +1,5 @@
 name: SpectreCore
-version: '${project.version}'
+version: '${version}'
 main: dev.spectrecore.paper.SpectreCorePlugin
 api-version: '1.21.10'
 authors: [SpectreCore]

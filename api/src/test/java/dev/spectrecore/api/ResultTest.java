@@ -32,7 +32,8 @@ class ResultTest {
     @Test
     void failureDoesNotInvokeMapper() {
         Result<Integer, String> failure = Result.failure("offline");
-        assertEquals("offline", ((Result.Failure<Integer, String>) failure.map(
-                ignored -> { throw new AssertionError("mapper must not run"); })).error());
+        Result<Integer, String> mapped = failure.<Integer>map(
+                ignored -> { throw new AssertionError("mapper must not run"); });
+        assertEquals("offline", ((Result.Failure<Integer, String>) mapped).error());
     }
 }

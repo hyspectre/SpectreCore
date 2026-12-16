@@ -42,7 +42,7 @@ class SpectreCoreRuntimeTest {
     }
 
     @Test
-    void startupFailureRollsBackAlreadyStartedComponents() {
+    void startupFailureRollsBackFailingAndPreviouslyStartedComponents() {
         List<String> calls = new ArrayList<>();
         RuntimeComponent broken = new RuntimeComponent() {
             @Override
@@ -52,6 +52,7 @@ class SpectreCoreRuntimeTest {
 
             @Override
             public void start() {
+                calls.add("start:broken");
                 throw new IllegalStateException("startup failure");
             }
 
@@ -64,7 +65,7 @@ class SpectreCoreRuntimeTest {
                 component("core", calls), broken));
 
         assertThrows(RuntimeException.class, runtime::start);
-        assertEquals(List.of("start:core", "stop:core"), calls);
+        assertEquals(List.of("start:core", "start:broken", "stop:broken", "stop:core"), calls);
         assertEquals(RuntimeState.FAILED, runtime.state());
     }
 
