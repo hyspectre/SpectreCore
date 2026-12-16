@@ -1,6 +1,6 @@
 package dev.spectrecore.api.combat;
 
-import dev.spectrecore.api.id.CombatantId;
+import dev.spectrecore.api.combat.CombatantId;
 import dev.spectrecore.api.id.NamespacedId;
 import java.util.List;
 import java.util.Optional;
