@@ -12,6 +12,7 @@ SpectreCore is a content-agnostic RPG framework for Paper. It provides shared co
 - `item-runtime`: typed item-definition parser and generation-based item catalog.
 - `resource-runtime`: generic mining, fishing, farming, foraging and hunting action service with tool-tag checks, loot and cooldown rules.
 - `progression-runtime`: content-backed progression track catalog and persistent, idempotent experience grants.
+- `combat-runtime`: attribute-driven damage calculation with critical hits, armor, resistance and bounded rules.
 - `platform-paper`: Paper entry point, async bootstrap, Paper item adapter, content reload and diagnostics.
 
 ## Requirements
@@ -114,7 +115,7 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 ## Runtime commands
 
-- `/spectrecore status`: runtime, storage, transaction, attributes, profile, economy, progression, content, item and resource status.
+- `/spectrecore status`: runtime, storage, transaction, attributes, combat, profile, economy, progression, content, item and resource status.
 - `/spectrecore reload`: reload content packs and rebuild typed catalogs.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
 
@@ -124,6 +125,7 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 - Atomic multi-record storage compare-and-set.
 - Shared idempotent transaction ledger used by domain services.
 - Deterministic attribute aggregation with additive, base-multiplier and total-multiplier operations.
+- Pure combat damage resolution with critical hits, physical/magical defense and true damage.
 - Persistent economy balances with append-only transaction records.
 - Persistent experience tracks with cumulative thresholds and idempotent grants.
 - Bounded monotonic cooldown service.
@@ -146,4 +148,4 @@ Run `/spectrecore reload` to discover and validate packs off the server thread. 
 
 The executable foundation now includes Paper bootstrap, SQLite persistence, player profiles, a shared transaction coordinator, persistent economy and progression services, capabilities, lifecycle coordination, event dispatch, content-pack loading, item catalogs, weighted loot, cooldowns and a generic resource engine.
 
-This is still an alpha framework, not a finished production release. The progression track catalog is content-backed, but player-facing progression UI and rewards integration remain pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world and activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
+This is still an alpha framework, not a finished production release. The progression track catalog is content-backed, but player-facing progression UI and rewards integration remain pending. The resource engine currently exposes its domain service; automatic Paper triggers and reward delivery workflows are not yet wired. Combat currently exposes its domain damage resolver; Paper entity hooks, abilities and status-effect execution are not yet wired. Combat, production, adventure, dungeon, equipment, companion, social, world and activity engines and SpectreScript remain to be implemented. PostgreSQL and optional third-party plugin adapters are also pending.
