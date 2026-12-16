@@ -11,10 +11,13 @@ import dev.spectrecore.api.resource.ResourceActionStatus;
 import dev.spectrecore.api.resource.ResourceCatalogSnapshot;
 import dev.spectrecore.api.resource.ResourceDefinition;
 import dev.spectrecore.api.resource.ResourceReloadResult;
+import dev.spectrecore.api.resource.ResourceKind;
 import dev.spectrecore.api.resource.ResourceService;
 import dev.spectrecore.content.ContentSnapshot;
 import dev.spectrecore.content.pack.ContentPackException;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,13 +31,10 @@ import java.util.function.Supplier;
 public final class ResourceRuntimeService implements ResourceService {
     private static final NamespacedId RESOURCE_TYPE = NamespacedId.parse("spectre:resource");
 
-    private record TargetKey(dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
-    }
-
     private record RuntimeView(
             ResourceCatalogSnapshot snapshot,
             ResourceService service,
-            Map<TargetKey, ResourceDefinition> targets) {
+            Map<ResourceKind, Map<NamespacedId, ResourceDefinition>> targets) {
     }
 
     private final ResourceDefinitionParser parser;
@@ -77,7 +77,8 @@ public final class ResourceRuntimeService implements ResourceService {
         }
 
         Map<NamespacedId, ResourceDefinition> definitions = new TreeMap<>();
-        Map<TargetKey, ResourceDefinition> targetIndex = new java.util.HashMap<>();
+        Map<ResourceKind, Map<NamespacedId, ResourceDefinition>> targetIndex =
+                new EnumMap<>(ResourceKind.class);
         List<String> errors = new ArrayList<>();
         try {
             content.definitions().values().stream()
@@ -91,8 +92,9 @@ public final class ResourceRuntimeService implements ResourceService {
                             }
                         }
                         for (NamespacedId target : resource.targets()) {
-                            TargetKey key = new TargetKey(resource.kind(), target);
-                            ResourceDefinition previousOwner = targetIndex.putIfAbsent(key, resource);
+                            Map<NamespacedId, ResourceDefinition> byTarget =
+                                    targetIndex.computeIfAbsent(resource.kind(), ignored -> new HashMap<>());
+                            ResourceDefinition previousOwner = byTarget.putIfAbsent(target, resource);
                             if (previousOwner != null) {
                                 throw new ContentPackException("Resource target " + target + " for "
                                         + resource.kind() + " is already assigned to " + previousOwner.id());
@@ -111,7 +113,10 @@ public final class ResourceRuntimeService implements ResourceService {
         ResourceCatalogSnapshot candidate = new ResourceCatalogSnapshot(content.generation(), definitions);
         ResourceService service = new DefaultResourceService(
                 definitions, items, loot, cooldowns, randomFactory);
-        RuntimeView replacement = new RuntimeView(candidate, service, Map.copyOf(targetIndex));
+        Map<ResourceKind, Map<NamespacedId, ResourceDefinition>> frozenTargets =
+                new EnumMap<>(ResourceKind.class);
+        targetIndex.forEach((kind, targets) -> frozenTargets.put(kind, Map.copyOf(targets)));
+        RuntimeView replacement = new RuntimeView(candidate, service, Map.copyOf(frozenTargets));
         if (!current.compareAndSet(previous, replacement)) {
             return new ResourceReloadResult(false, current.get().snapshot(),
                     List.of("Resource catalog changed during reload; candidate was not installed"));
@@ -124,14 +129,16 @@ public final class ResourceRuntimeService implements ResourceService {
             dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(target, "target");
-        return current.get().targets().containsKey(new TargetKey(kind, target));
+        Map<NamespacedId, ResourceDefinition> byTarget = current.get().targets().get(kind);
+        return byTarget != null && byTarget.containsKey(target);
     }
 
     public List<ResourceDefinition> forTarget(
             dev.spectrecore.api.resource.ResourceKind kind, NamespacedId target) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(target, "target");
-        ResourceDefinition definition = current.get().targets().get(new TargetKey(kind, target));
+        Map<NamespacedId, ResourceDefinition> byTarget = current.get().targets().get(kind);
+        ResourceDefinition definition = byTarget == null ? null : byTarget.get(target);
         return definition == null ? List.of() : List.of(definition);
     }
 
@@ -149,7 +156,8 @@ public final class ResourceRuntimeService implements ResourceService {
             return new ResourceActionResult(
                     ResourceActionStatus.INVALID_DEFINITION, List.of(), java.time.Duration.ZERO);
         }
-        ResourceDefinition definition = view.targets().get(new TargetKey(kind, target));
+        Map<NamespacedId, ResourceDefinition> byTarget = view.targets().get(kind);
+        ResourceDefinition definition = byTarget == null ? null : byTarget.get(target);
         if (definition == null) {
             return new ResourceActionResult(
                     ResourceActionStatus.UNKNOWN_RESOURCE, List.of(), java.time.Duration.ZERO);
