@@ -635,6 +635,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
             dungeonCommand(sender, args);
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("quest")) {
+            questCommand(sender, args);
+            return true;
+        }
         if ((args.length == 1 && (args[0].equalsIgnoreCase("status")
                 || args[0].equalsIgnoreCase("reload")))
                 || (args.length >= 1 && args[0].equalsIgnoreCase("give"))) {
@@ -684,7 +688,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return true;
         }
         sender.sendMessage("Usage: /" + label
-                + " <status|reload|give|craft|party|dungeon>");
+                + " <status|reload|give|craft|party|dungeon|quest>");
         return true;
     }
 
@@ -799,6 +803,80 @@ public final class SpectreCorePlugin extends JavaPlugin {
             default -> sender.sendMessage(
                     "Usage: /spectrecore party <create|invite|accept|invites|leave|disband>");
         }
+    }
+
+    private void questCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("This command can only be used by a player.");
+            return;
+        }
+        if (questService == null || adventureRuntime == null) {
+            sender.sendMessage("The quest service is not ready.");
+            return;
+        }
+        PlayerId playerId = new PlayerId(player.getUniqueId());
+        if (args.length == 2 && args[1].equalsIgnoreCase("list")) {
+            var definitions = adventureRuntime.snapshot().quests().values();
+            if (definitions.isEmpty()) {
+                sender.sendMessage("No quests are currently configured.");
+                return;
+            }
+            sender.sendMessage("Quest progress:");
+            for (var quest : definitions) {
+                questService.state(playerId, quest).whenComplete((snapshot, failure) -> {
+                    try {
+                        getServer().getScheduler().runTask(this, () -> {
+                            if (failure != null) {
+                                player.sendMessage("Could not load " + quest.id() + ": "
+                                        + failure.getMessage());
+                            } else {
+                                player.sendMessage(quest.id() + " — "
+                                        + (snapshot.completed() ? "completed" : "in progress"));
+                            }
+                        });
+                    } catch (RuntimeException schedulingFailure) {
+                        getLogger().warning("Could not schedule quest list result: "
+                                + schedulingFailure.getMessage());
+                    }
+                });
+            }
+            return;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("show")) {
+            NamespacedId questId;
+            try {
+                questId = NamespacedId.parse(args[2]);
+            } catch (IllegalArgumentException failure) {
+                sender.sendMessage("Invalid quest ID.");
+                return;
+            }
+            var quest = adventureRuntime.find(questId).orElse(null);
+            if (quest == null) {
+                sender.sendMessage("Unknown quest: " + questId);
+                return;
+            }
+            questService.state(playerId, quest).whenComplete((snapshot, failure) -> {
+                try {
+                    getServer().getScheduler().runTask(this, () -> {
+                        if (failure != null) {
+                            player.sendMessage("Could not load quest progress: " + failure.getMessage());
+                            return;
+                        }
+                        player.sendMessage("Quest: " + quest.id()
+                                + (snapshot.completed() ? " — completed" : ""));
+                        quest.objectives().forEach(objective -> player.sendMessage(
+                                objective.id() + ": "
+                                        + snapshot.progress().getOrDefault(objective.id(), 0L)
+                                        + "/" + objective.requiredAmount()));
+                    });
+                } catch (RuntimeException schedulingFailure) {
+                    getLogger().warning("Could not schedule quest progress result: "
+                            + schedulingFailure.getMessage());
+                }
+            });
+            return;
+        }
+        sender.sendMessage("Usage: /spectrecore quest <list|show <quest-id>>");
     }
 
     private void dungeonCommand(CommandSender sender, String[] args) {
