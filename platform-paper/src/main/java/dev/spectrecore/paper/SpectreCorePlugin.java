@@ -79,6 +79,9 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.random.RandomGenerator;
 import org.bukkit.command.Command;
@@ -607,18 +610,24 @@ public final class SpectreCorePlugin extends JavaPlugin {
         storage = null;
         CompletionStage<Void> profileFlush = currentProfiles == null
                 ? CompletableFuture.completedFuture(null) : currentProfiles.flush();
-        profileFlush.whenComplete((ignored, flushFailure) -> {
-            if (flushFailure != null) {
-                getLogger().severe("Player profile flush failed: " + flushFailure.getMessage());
+        try {
+            profileFlush.toCompletableFuture().get(15, TimeUnit.SECONDS);
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            getLogger().severe("Interrupted while flushing player profiles during shutdown.");
+        } catch (ExecutionException | TimeoutException failure) {
+            getLogger().severe("Player profile flush did not finish cleanly: " + failure.getMessage());
+        }
+        if (currentStorage != null) {
+            try {
+                currentStorage.closeAsync().toCompletableFuture().get(15, TimeUnit.SECONDS);
+            } catch (InterruptedException failure) {
+                Thread.currentThread().interrupt();
+                getLogger().severe("Interrupted while closing SQLite during shutdown.");
+            } catch (ExecutionException | TimeoutException failure) {
+                getLogger().severe("SQLite did not close cleanly: " + failure.getMessage());
             }
-            if (currentStorage != null) {
-                currentStorage.closeAsync().whenComplete((closed, closeFailure) -> {
-                    if (closeFailure != null) {
-                        getLogger().severe("SQLite shutdown failed: " + closeFailure.getMessage());
-                    }
-                });
-            }
-        });
+        }
         getLogger().info("SpectreCore runtime stopped.");
     }
 
