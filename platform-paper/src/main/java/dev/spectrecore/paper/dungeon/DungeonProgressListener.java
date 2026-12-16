@@ -11,6 +11,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.block.Action;
 
 /** Bridges confirmed player mob kills into active party dungeon objectives. */
 public final class DungeonProgressListener implements Listener {
@@ -28,10 +30,24 @@ public final class DungeonProgressListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDeath(EntityDeathEvent event) {
         Player killer = event.getEntity().getKiller();
-        if (killer == null) {
+        if (killer != null) {
+            record(killer, MOB_KILLED,
+                    NamespacedId.parse(event.getEntityType().getKey().toString()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) {
             return;
         }
-        var party = parties.partyOf(new PlayerId(killer.getUniqueId()));
+        record(event.getPlayer(),
+                NamespacedId.parse("spectre:event.interacted"),
+                NamespacedId.parse(event.getClickedBlock().getType().getKey().toString()));
+    }
+
+    private void record(Player player, NamespacedId eventType, NamespacedId target) {
+        var party = parties.partyOf(new PlayerId(player.getUniqueId()));
         if (party.isEmpty()) {
             return;
         }
@@ -39,12 +55,7 @@ public final class DungeonProgressListener implements Listener {
         if (activeRun.isEmpty()) {
             return;
         }
-        NamespacedId target = NamespacedId.parse(event.getEntityType().getKey().toString());
         dungeons.recordProgress(
-                activeRun.orElseThrow().id(),
-                MOB_KILLED,
-                target,
-                1,
-                TransactionId.create());
+                activeRun.orElseThrow().id(), eventType, target, 1, TransactionId.create());
     }
 }
