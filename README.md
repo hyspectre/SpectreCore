@@ -238,6 +238,8 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 - `/spectrecore party create|invite|invites|accept|leave|disband`: player party lifecycle.
 - `/spectrecore dungeon start <dungeon-id>|status|extract`: start a configured dungeon run with your party, inspect progress or extract.
 - `/spectrecore quest list|show <quest-id>`: inspect automatically tracked persistent quest progress.
+- `/spectrecore progression <track-id>`: view a player's persistent level and XP.
+- `/spectrecore progression grant <player> <track-id> <xp>`: administrator XP grant for testing/integration.
 
 ## Implemented shared systems
 
