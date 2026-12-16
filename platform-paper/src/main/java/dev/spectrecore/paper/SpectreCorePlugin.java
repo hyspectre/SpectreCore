@@ -7,11 +7,15 @@ import dev.spectrecore.api.player.PlayerProfileRepository;
 import dev.spectrecore.content.ContentRegistry;
 import dev.spectrecore.content.pack.ContentDefinitionLoader;
 import dev.spectrecore.content.pack.ContentPackDiscovery;
+import dev.spectrecore.content.pack.ContentReloadResult;
 import dev.spectrecore.content.pack.ContentRuntimeService;
 import dev.spectrecore.content.pack.PackDependencyResolver;
 import dev.spectrecore.content.pack.PackManifestLoader;
 import dev.spectrecore.content.pack.PackVersion;
 import dev.spectrecore.events.DefaultEventBus;
+import dev.spectrecore.item.ItemDefinitionParser;
+import dev.spectrecore.item.ItemReloadResult;
+import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.runtime.capability.DefaultCapabilityRegistry;
 import dev.spectrecore.runtime.lifecycle.SpectreCoreRuntime;
 import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
@@ -28,6 +32,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class SpectreCorePlugin extends JavaPlugin {
     private static final NamespacedId CONTENT_CAPABILITY =
             NamespacedId.parse("spectre:content.runtime");
+    private static final NamespacedId ITEM_CAPABILITY =
+            NamespacedId.parse("spectre:item.catalog");
 
     private final AtomicBoolean shuttingDown = new AtomicBoolean();
     private final AtomicBoolean contentReloading = new AtomicBoolean();
@@ -35,9 +41,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private DefaultCapabilityRegistry capabilities;
     private ContentRegistry content;
     private ContentRuntimeService contentRuntime;
+    private ItemRuntimeService itemRuntime;
     private PlayerProfileRepository playerProfiles;
     private DefaultEventBus events;
     private volatile SqliteStorageProvider storage;
+
+    private record ReloadBundle(ContentReloadResult content, ItemReloadResult items) {
+    }
 
     @Override
     public void onEnable() {
@@ -101,6 +111,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                         new PackDependencyResolver(),
                         new ContentDefinitionLoader(),
                         content);
+                itemRuntime = new ItemRuntimeService(new ItemDefinitionParser());
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:core.runtime"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(
@@ -108,12 +119,14 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 capabilities.setStatus(
                         NamespacedId.parse("spectre:player.profiles"), CapabilityStatus.AVAILABLE);
                 capabilities.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
+                capabilities.setStatus(ITEM_CAPABILITY, CapabilityStatus.DEGRADED);
             }
 
             @Override
             public void stop() {
                 events = null;
                 contentRuntime = null;
+                itemRuntime = null;
                 playerProfiles = null;
                 content = null;
                 capabilities = null;
@@ -133,9 +146,11 @@ public final class SpectreCorePlugin extends JavaPlugin {
     }
 
     private void reloadContent(CommandSender requester) {
-        ContentRuntimeService service = contentRuntime;
+        ContentRuntimeService contentService = contentRuntime;
+        ItemRuntimeService itemService = itemRuntime;
         DefaultCapabilityRegistry capabilityRegistry = capabilities;
-        if (service == null || capabilityRegistry == null || shuttingDown.get()) {
+        if (contentService == null || itemService == null
+                || capabilityRegistry == null || shuttingDown.get()) {
             if (requester != null) {
                 requester.sendMessage("SpectreCore is not ready yet.");
             }
@@ -148,54 +163,68 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return;
         }
 
-        CompletableFuture.supplyAsync(() -> service.reload(
-                        getDataFolder().toPath().resolve("content-packs"),
-                        PackVersion.parse("0.1.0"),
-                        capabilityRegistry.snapshot()))
-                .whenComplete((result, failure) -> {
-                    contentReloading.set(false);
+        CompletableFuture.supplyAsync(() -> {
+            ContentReloadResult contentResult = contentService.reload(
+                    getDataFolder().toPath().resolve("content-packs"),
+                    PackVersion.parse("0.1.0"),
+                    capabilityRegistry.snapshot());
+            ItemReloadResult itemResult = contentResult.successful()
+                    ? itemService.reload(contentResult.snapshot()) : null;
+            return new ReloadBundle(contentResult, itemResult);
+        }).whenComplete((bundle, failure) -> {
+            contentReloading.set(false);
+            if (shuttingDown.get()) {
+                return;
+            }
+            try {
+                getServer().getScheduler().runTask(this, () -> {
                     if (shuttingDown.get()) {
                         return;
                     }
-                    try {
-                        getServer().getScheduler().runTask(this, () -> {
-                            if (shuttingDown.get()) {
-                                return;
-                            }
-                            if (failure != null) {
-                                capabilityRegistry.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
-                                Throwable cause = failure instanceof CompletionException
-                                        && failure.getCause() != null ? failure.getCause() : failure;
-                                getLogger().severe("Content reload failed: " + cause.getMessage());
-                                if (requester != null) {
-                                    requester.sendMessage("Content reload failed; previous content remains active.");
-                                }
-                                return;
-                            }
-                            capabilityRegistry.setStatus(CONTENT_CAPABILITY,
-                                    result.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
-                            if (result.successful()) {
-                                getLogger().info("Loaded " + result.loadedPacks().size()
-                                        + " content packs; generation " + result.snapshot().generation() + ".");
-                                if (requester != null) {
-                                    requester.sendMessage("Content reloaded: "
-                                            + result.loadedPacks().size() + " packs.");
-                                }
-                            } else {
-                                result.errors().forEach(error -> getLogger().warning(error));
-                                if (requester != null) {
-                                    requester.sendMessage(
-                                            "Content reload rejected; previous content remains active.");
-                                }
-                            }
-                        });
-                    } catch (RuntimeException schedulingFailure) {
-                        if (!shuttingDown.get()) {
-                            getLogger().severe("Could not schedule content reload result: "
-                                    + schedulingFailure.getMessage());
+                    if (failure != null) {
+                        capabilityRegistry.setStatus(CONTENT_CAPABILITY, CapabilityStatus.DEGRADED);
+                        Throwable cause = failure instanceof CompletionException
+                                && failure.getCause() != null ? failure.getCause() : failure;
+                        getLogger().severe("Content reload failed: " + cause.getMessage());
+                        if (requester != null) {
+                            requester.sendMessage("Content reload failed; previous content remains active.");
                         }
+                        return;
+                    }
+
+                    ContentReloadResult contentResult = bundle.content();
+                    capabilityRegistry.setStatus(CONTENT_CAPABILITY,
+                            contentResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                    if (!contentResult.successful()) {
+                        contentResult.errors().forEach(error -> getLogger().warning(error));
+                        if (requester != null) {
+                            requester.sendMessage("Content reload rejected; previous content remains active.");
+                        }
+                        return;
+                    }
+
+                    ItemReloadResult itemResult = bundle.items();
+                    capabilityRegistry.setStatus(ITEM_CAPABILITY,
+                            itemResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                    if (!itemResult.successful()) {
+                        itemResult.errors().forEach(error -> getLogger().warning("Item catalog: " + error));
+                    }
+
+                    getLogger().info("Loaded " + contentResult.loadedPacks().size()
+                            + " content packs; content generation " + contentResult.snapshot().generation()
+                            + ", item definitions " + itemResult.snapshot().definitions().size() + ".");
+                    if (requester != null) {
+                        requester.sendMessage("Content reloaded: " + contentResult.loadedPacks().size()
+                                + " packs; " + itemResult.snapshot().definitions().size() + " item definitions.");
                     }
                 });
+            } catch (RuntimeException schedulingFailure) {
+                if (!shuttingDown.get()) {
+                    getLogger().severe("Could not schedule content reload result: "
+                            + schedulingFailure.getMessage());
+                }
+            }
+        });
     }
 
     @Override
@@ -238,6 +267,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Storage: " + (storage != null ? "SQLITE_READY" : "INITIALIZING"));
             sender.sendMessage("Profiles: " + (playerProfiles != null ? "READY" : "INITIALIZING"));
             sender.sendMessage("Content generation: " + (content != null ? content.current().generation() : 0));
+            sender.sendMessage("Item definitions: "
+                    + (itemRuntime != null ? itemRuntime.snapshot().definitions().size() : 0));
             sender.sendMessage("Capabilities generation: "
                     + (capabilities != null ? capabilities.snapshot().generation() : 0));
             return true;

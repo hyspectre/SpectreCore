@@ -5,6 +5,7 @@ dependencies {
     implementation(project(":event-runtime"))
     implementation(project(":core-runtime"))
     implementation(project(":storage-sqlite"))
+    implementation(project(":item-runtime"))
 }
 
 tasks.processResources {
