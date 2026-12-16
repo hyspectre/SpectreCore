@@ -4,6 +4,8 @@ import dev.spectrecore.api.economy.BalanceSnapshot;
 import dev.spectrecore.api.economy.EconomyResult;
 import dev.spectrecore.api.economy.EconomyService;
 import dev.spectrecore.api.economy.EconomyStatus;
+import dev.spectrecore.api.economy.TransferResult;
+import dev.spectrecore.api.economy.TransferStatus;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.PlayerId;
 import dev.spectrecore.api.id.TransactionId;
@@ -35,6 +37,8 @@ public final class DefaultEconomyService implements EconomyService {
             NamespacedId.parse("spectre:economy.balance");
     private static final NamespacedId TRANSACTION_TYPE =
             NamespacedId.parse("spectre:economy.mutation");
+    private static final NamespacedId TRANSFER_TRANSACTION_TYPE =
+            NamespacedId.parse("spectre:economy.transfer");
 
     private enum Operation {
         DEPOSIT,
@@ -72,6 +76,142 @@ public final class DefaultEconomyService implements EconomyService {
     public CompletionStage<EconomyResult> withdraw(
             PlayerId playerId, NamespacedId currencyId, long amount, TransactionId transactionId) {
         return apply(Operation.WITHDRAW, playerId, currencyId, amount, transactionId, 0);
+    }
+
+    @Override
+    public CompletionStage<TransferResult> transfer(
+            PlayerId sender, PlayerId recipient, NamespacedId currencyId,
+            long amount, TransactionId transactionId) {
+        Objects.requireNonNull(sender, "sender");
+        Objects.requireNonNull(recipient, "recipient");
+        Objects.requireNonNull(currencyId, "currencyId");
+        Objects.requireNonNull(transactionId, "transactionId");
+        if (amount < 1) {
+            return CompletableFuture.failedFuture(
+                    new IllegalArgumentException("Transfer amount must be positive"));
+        }
+        if (sender.equals(recipient)) {
+            return balance(sender, currencyId).thenApply(current ->
+                    new TransferResult(TransferStatus.SELF_TRANSFER, current, current));
+        }
+        byte[] fingerprint = transferFingerprint(sender, recipient, currencyId, amount);
+        return transactions.find(transactionId, TRANSFER_TRANSACTION_TYPE, fingerprint)
+                .thenCompose(existing -> {
+                    if (existing.isPresent()) {
+                        TransferStatus status = existing.orElseThrow() == TransactionExecutionStatus.DUPLICATE
+                                ? TransferStatus.DUPLICATE : TransferStatus.TRANSACTION_ID_REUSED;
+                        return balances(sender, recipient, currencyId)
+                                .thenApply(current -> new TransferResult(
+                                        status, current.sender(), current.recipient()));
+                    }
+                    return transferAttempt(
+                            sender, recipient, currencyId, amount, transactionId, fingerprint, 0);
+                });
+    }
+
+    private CompletionStage<TransferResult> transferAttempt(
+            PlayerId sender,
+            PlayerId recipient,
+            NamespacedId currencyId,
+            long amount,
+            TransactionId transactionId,
+            byte[] fingerprint,
+            int attempt) {
+        StorageKey senderKey = balanceKey(sender, currencyId);
+        StorageKey recipientKey = balanceKey(recipient, currencyId);
+        return storage.read(senderKey).thenCombine(storage.read(recipientKey), (fromValue, toValue) -> {
+            BalanceSnapshot from = fromValue
+                    .map(value -> decodeBalance(value, sender, currencyId))
+                    .orElseGet(() -> new BalanceSnapshot(sender, currencyId, 0, 0));
+            BalanceSnapshot to = toValue
+                    .map(value -> decodeBalance(value, recipient, currencyId))
+                    .orElseGet(() -> new BalanceSnapshot(recipient, currencyId, 0, 0));
+            return new AccountPair(from, to, fromValue, toValue);
+        }).thenCompose(pair -> {
+            if (pair.sender().amount() < amount) {
+                return CompletableFuture.completedFuture(new TransferResult(
+                        TransferStatus.INSUFFICIENT_FUNDS, pair.sender(), pair.recipient()));
+            }
+            final long recipientAmount;
+            final long senderRevision;
+            final long recipientRevision;
+            try {
+                recipientAmount = Math.addExact(pair.recipient().amount(), amount);
+                senderRevision = Math.incrementExact(pair.sender().revision());
+                recipientRevision = Math.incrementExact(pair.recipient().revision());
+            } catch (ArithmeticException failure) {
+                return CompletableFuture.completedFuture(new TransferResult(
+                        TransferStatus.OVERFLOW, pair.sender(), pair.recipient()));
+            }
+            BalanceSnapshot updatedSender = new BalanceSnapshot(
+                    sender, currencyId, pair.sender().amount() - amount, senderRevision);
+            BalanceSnapshot updatedRecipient = new BalanceSnapshot(
+                    recipient, currencyId, recipientAmount, recipientRevision);
+            TransactionPlan plan = new TransactionPlan(
+                    transactionId,
+                    TRANSFER_TRANSACTION_TYPE,
+                    fingerprint,
+                    List.of(
+                            new StorageCondition(senderKey, pair.senderValue()),
+                            new StorageCondition(recipientKey, pair.recipientValue())),
+                    List.of(
+                            new StorageMutation.Upsert(senderKey, encodeBalance(updatedSender)),
+                            new StorageMutation.Upsert(recipientKey, encodeBalance(updatedRecipient))));
+            return transactions.execute(plan).thenCompose(result -> switch (result.status()) {
+                case APPLIED -> CompletableFuture.completedFuture(new TransferResult(
+                        TransferStatus.APPLIED, updatedSender, updatedRecipient));
+                case DUPLICATE -> balances(sender, recipient, currencyId).thenApply(current ->
+                        new TransferResult(
+                                TransferStatus.DUPLICATE, current.sender(), current.recipient()));
+                case ID_REUSED -> balances(sender, recipient, currencyId).thenApply(current ->
+                        new TransferResult(
+                                TransferStatus.TRANSACTION_ID_REUSED,
+                                current.sender(), current.recipient()));
+                case CONFLICT -> {
+                    if (attempt + 1 >= MAX_CAS_ATTEMPTS) {
+                        yield balances(sender, recipient, currencyId).thenApply(current ->
+                                new TransferResult(
+                                        TransferStatus.CONFLICT, current.sender(), current.recipient()));
+                    }
+                    yield transferAttempt(
+                            sender, recipient, currencyId, amount, transactionId, fingerprint, attempt + 1);
+                }
+            });
+        });
+    }
+
+    private record AccountPair(
+            BalanceSnapshot sender,
+            BalanceSnapshot recipient,
+            Optional<StorageValue> senderValue,
+            Optional<StorageValue> recipientValue) {
+    }
+
+    private record BalancePair(BalanceSnapshot sender, BalanceSnapshot recipient) {
+    }
+
+    private CompletionStage<BalancePair> balances(
+            PlayerId sender, PlayerId recipient, NamespacedId currencyId) {
+        return balance(sender, currencyId).thenCombine(balance(recipient, currencyId), BalancePair::new);
+    }
+
+    private byte[] transferFingerprint(
+            PlayerId sender, PlayerId recipient, NamespacedId currencyId, long amount) {
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (DataOutputStream output = new DataOutputStream(bytes)) {
+                output.writeUTF("TRANSFER");
+                output.writeLong(sender.value().getMostSignificantBits());
+                output.writeLong(sender.value().getLeastSignificantBits());
+                output.writeLong(recipient.value().getMostSignificantBits());
+                output.writeLong(recipient.value().getLeastSignificantBits());
+                output.writeUTF(currencyId.toString());
+                output.writeLong(amount);
+            }
+            return bytes.toByteArray();
+        } catch (IOException failure) {
+            throw new IllegalStateException("Could not encode economy transfer fingerprint", failure);
+        }
     }
 
     private CompletionStage<EconomyResult> apply(
