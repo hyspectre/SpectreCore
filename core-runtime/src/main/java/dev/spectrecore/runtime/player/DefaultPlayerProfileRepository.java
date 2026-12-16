@@ -1,5 +1,6 @@
 package dev.spectrecore.runtime.player;
 
+import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.PlayerId;
 import dev.spectrecore.api.player.PlayerProfile;
 import dev.spectrecore.api.player.PlayerProfileRepository;
@@ -20,8 +21,8 @@ import java.util.concurrent.CompletionStage;
 /** Versioned binary profile codec backed by atomic storage compare-and-set. */
 public final class DefaultPlayerProfileRepository implements PlayerProfileRepository {
     private static final int STORAGE_SCHEMA_VERSION = 1;
-    private static final StorageKey PROFILE_NAMESPACE =
-            new StorageKey(dev.spectrecore.api.id.NamespacedId.parse("spectre:player.profile"), "placeholder");
+    private static final NamespacedId PROFILE_NAMESPACE =
+            NamespacedId.parse("spectre:player.profile");
 
     private final StorageProvider storage;
 
@@ -32,7 +33,13 @@ public final class DefaultPlayerProfileRepository implements PlayerProfileReposi
     @Override
     public CompletionStage<Optional<PlayerProfile>> find(PlayerId playerId) {
         Objects.requireNonNull(playerId, "playerId");
-        return storage.read(key(playerId)).thenApply(value -> value.map(this::decode));
+        return storage.read(key(playerId)).thenApply(value -> value.map(stored -> {
+            PlayerProfile profile = decode(stored);
+            if (!playerId.equals(profile.id())) {
+                throw new IllegalStateException("Stored profile identity does not match its storage key");
+            }
+            return profile;
+        }));
     }
 
     @Override
@@ -47,6 +54,10 @@ public final class DefaultPlayerProfileRepository implements PlayerProfileReposi
             long currentRevision = -1;
             if (existing.isPresent()) {
                 PlayerProfile current = decode(existing.orElseThrow());
+                if (!profile.id().equals(current.id())) {
+                    return CompletableFuture.failedFuture(
+                            new IllegalStateException("Stored profile identity does not match its storage key"));
+                }
                 currentRevision = current.revision();
             }
             if (currentRevision != expectedRevision) {
@@ -74,7 +85,7 @@ public final class DefaultPlayerProfileRepository implements PlayerProfileReposi
     }
 
     private StorageKey key(PlayerId playerId) {
-        return new StorageKey(PROFILE_NAMESPACE.namespace(), playerId.toString());
+        return new StorageKey(PROFILE_NAMESPACE, playerId.toString());
     }
 
     private StorageValue encode(PlayerProfile profile) {
