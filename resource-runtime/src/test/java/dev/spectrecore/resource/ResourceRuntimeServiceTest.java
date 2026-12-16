@@ -109,6 +109,7 @@ class ResourceRuntimeServiceTest {
                 first.id(), first, second.id(), second)));
 
         assertFalse(rejected.successful());
+        assertTrue(rejected.errors().stream().anyMatch(error -> error.contains("already assigned")));
         assertEquals(1, service.snapshot().generation());
         assertTrue(service.snapshot().definitions().containsKey(first.id()));
         assertFalse(service.snapshot().definitions().containsKey(second.id()));
