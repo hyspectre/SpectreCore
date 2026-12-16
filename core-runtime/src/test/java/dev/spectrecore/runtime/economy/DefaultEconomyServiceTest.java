@@ -44,6 +44,11 @@ class DefaultEconomyServiceTest {
             assertEquals(EconomyStatus.APPLIED, withdraw.status());
             assertEquals(60, withdraw.balance().amount());
 
+            var duplicateAfterSpend = economy.deposit(player, currency, 100, depositId)
+                    .toCompletableFuture().join();
+            assertEquals(EconomyStatus.DUPLICATE, duplicateAfterSpend.status());
+            assertEquals(60, duplicateAfterSpend.balance().amount());
+
             var insufficient = economy.withdraw(
                     player, currency, 100, TransactionId.create()).toCompletableFuture().join();
             assertEquals(EconomyStatus.INSUFFICIENT_FUNDS, insufficient.status());

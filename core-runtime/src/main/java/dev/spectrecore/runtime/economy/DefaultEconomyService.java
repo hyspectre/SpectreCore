@@ -89,7 +89,28 @@ public final class DefaultEconomyService implements EconomyService {
             return CompletableFuture.failedFuture(
                     new IllegalArgumentException("Transaction amount must be positive"));
         }
+        byte[] fingerprint = fingerprint(operation, playerId, currencyId, amount);
+        if (attempt == 0) {
+            return transactions.find(transactionId, TRANSACTION_TYPE, fingerprint).thenCompose(existing -> {
+                if (existing.isPresent()) {
+                    EconomyStatus status = existing.orElseThrow() == TransactionExecutionStatus.DUPLICATE
+                            ? EconomyStatus.DUPLICATE : EconomyStatus.TRANSACTION_ID_REUSED;
+                    return balance(playerId, currencyId).thenApply(current -> new EconomyResult(status, current));
+                }
+                return applyBalance(operation, playerId, currencyId, amount, transactionId, fingerprint, attempt);
+            });
+        }
+        return applyBalance(operation, playerId, currencyId, amount, transactionId, fingerprint, attempt);
+    }
 
+    private CompletionStage<EconomyResult> applyBalance(
+            Operation operation,
+            PlayerId playerId,
+            NamespacedId currencyId,
+            long amount,
+            TransactionId transactionId,
+            byte[] fingerprint,
+            int attempt) {
         StorageKey key = balanceKey(playerId, currencyId);
         return storage.read(key).thenCompose(existing -> {
             BalanceSnapshot current = existing
@@ -122,7 +143,7 @@ public final class DefaultEconomyService implements EconomyService {
             TransactionPlan plan = new TransactionPlan(
                     transactionId,
                     TRANSACTION_TYPE,
-                    fingerprint(operation, playerId, currencyId, amount),
+                    fingerprint,
                     List.of(new StorageCondition(key, existing)),
                     List.of(new StorageMutation.Upsert(key, encodeBalance(updated))));
 
@@ -138,7 +159,8 @@ public final class DefaultEconomyService implements EconomyService {
                         yield balance(playerId, currencyId).thenApply(latest ->
                                 new EconomyResult(EconomyStatus.CONFLICT, latest));
                     }
-                    yield apply(operation, playerId, currencyId, amount, transactionId, attempt + 1);
+                    yield applyBalance(
+                            operation, playerId, currencyId, amount, transactionId, fingerprint, attempt + 1);
                 }
             });
         });

@@ -1,6 +1,7 @@
 package dev.spectrecore.runtime.transaction;
 
 import dev.spectrecore.api.id.NamespacedId;
+import dev.spectrecore.api.id.TransactionId;
 import dev.spectrecore.api.storage.StorageCondition;
 import dev.spectrecore.api.storage.StorageKey;
 import dev.spectrecore.api.storage.StorageMutation;
@@ -36,9 +37,20 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
     }
 
     @Override
+    public CompletionStage<Optional<TransactionExecutionStatus>> find(
+            TransactionId transactionId, NamespacedId type, byte[] fingerprint) {
+        Objects.requireNonNull(transactionId, "transactionId");
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(fingerprint, "fingerprint");
+        byte[] requestedDigest = digest(fingerprint);
+        return storage.read(ledgerKey(transactionId)).thenApply(existing -> existing.map(value ->
+                classify(decode(value), type, requestedDigest).status()));
+    }
+
+    @Override
     public CompletionStage<TransactionExecutionResult> execute(TransactionPlan plan) {
         Objects.requireNonNull(plan, "plan");
-        StorageKey ledgerKey = new StorageKey(LEDGER_NAMESPACE, plan.id().toString());
+        StorageKey ledgerKey = ledgerKey(plan.id());
         for (StorageCondition condition : plan.conditions()) {
             if (condition.key().equals(ledgerKey)) {
                 return CompletableFuture.failedFuture(
@@ -53,18 +65,18 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
             }
         }
 
-        byte[] digest = digest(plan.fingerprint());
+        byte[] requestedDigest = digest(plan.fingerprint());
         return storage.read(ledgerKey).thenCompose(existing -> {
             if (existing.isPresent()) {
                 return CompletableFuture.completedFuture(
-                        classify(decode(existing.orElseThrow()), plan.type(), digest));
+                        classify(decode(existing.orElseThrow()), plan.type(), requestedDigest));
             }
 
             List<StorageCondition> conditions = new ArrayList<>(plan.conditions());
             conditions.add(new StorageCondition(ledgerKey, Optional.empty()));
             List<StorageMutation> mutations = new ArrayList<>(plan.mutations());
             mutations.add(new StorageMutation.Upsert(
-                    ledgerKey, encode(plan.type(), digest)));
+                    ledgerKey, encode(plan.type(), requestedDigest)));
 
             return storage.compareAndSetBatch(conditions, mutations).thenCompose(committed -> {
                 if (committed) {
@@ -72,11 +84,15 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
                             new TransactionExecutionResult(TransactionExecutionStatus.APPLIED));
                 }
                 return storage.read(ledgerKey).thenApply(afterConflict -> afterConflict
-                        .map(value -> classify(decode(value), plan.type(), digest))
+                        .map(value -> classify(decode(value), plan.type(), requestedDigest))
                         .orElseGet(() -> new TransactionExecutionResult(
                                 TransactionExecutionStatus.CONFLICT)));
             });
         });
+    }
+
+    private StorageKey ledgerKey(TransactionId transactionId) {
+        return new StorageKey(LEDGER_NAMESPACE, transactionId.toString());
     }
 
     private TransactionExecutionResult classify(
