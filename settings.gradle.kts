@@ -1,3 +1,3 @@
 rootProject.name = "spectrecore-engine"
 
-include("api", "content-runtime", "event-runtime", "core-runtime", "storage-sqlite", "item-runtime", "resource-runtime", "platform-paper")
+include("api", "content-runtime", "event-runtime", "core-runtime", "storage-sqlite", "item-runtime", "resource-runtime", "progression-runtime", "platform-paper")
