@@ -1,0 +1,15 @@
+name: SpectreCore
+version: '${project.version}'
+main: dev.spectrecore.paper.SpectreCorePlugin
+api-version: '1.21.10'
+authors: [SpectreCore]
+description: A modular, content-agnostic RPG framework for Paper.
+commands:
+  spectrecore:
+    description: SpectreCore runtime diagnostics.
+    usage: /spectrecore status
+    permission: spectrecore.admin
+permissions:
+  spectrecore.admin:
+    description: Allows access to SpectreCore diagnostics.
+    default: op

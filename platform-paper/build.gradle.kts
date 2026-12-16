@@ -1,0 +1,20 @@
+dependencies {
+    compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    implementation(project(":api"))
+    implementation(project(":content-runtime"))
+    implementation(project(":event-runtime"))
+    implementation(project(":core-runtime"))
+}
+
+tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from({
+        configurations.runtimeClasspath.get()
+            .filter { it.isFile && it.name.endsWith(".jar") }
+            .map { zipTree(it) }
+    })
+    manifest {
+        attributes["Implementation-Title"] = "SpectreCore"
+        attributes["Implementation-Version"] = project.version
+    }
+}
