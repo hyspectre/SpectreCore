@@ -49,9 +49,9 @@ class DefaultCraftingServiceTest {
         assertEquals(CraftingPlanStatus.SUCCESS, plan.status());
         InventorySnapshot updated = plan.updatedInventory().orElseThrow();
         assertEquals(4, updated.revision());
-        assertTrue(updated.slots().get(0).isEmpty());
+        assertEquals(6, updated.slots().get(0).orElseThrow().amount());
         assertEquals(16, updated.slots().get(1).orElseThrow().amount());
-        assertEquals(6, updated.slots().get(2).orElseThrow().amount());
+        assertTrue(updated.slots().get(2).isEmpty());
     }
 
     @Test
@@ -70,11 +70,11 @@ class DefaultCraftingServiceTest {
 
         InventorySnapshot full = new InventorySnapshot(
                 inventory.playerId(), 1,
-                List.of(Optional.of(ItemInstance.stack(WOOD, 2)),
+                List.of(Optional.of(ItemInstance.stack(WOOD, 3)),
                         Optional.of(ItemInstance.stack(PLANK, 16))));
         var noSpace = new DefaultCraftingService().plan(recipe, full, 1, catalog());
         assertEquals(CraftingPlanStatus.NO_SPACE, noSpace.status());
-        assertEquals(2, full.slots().get(0).orElseThrow().amount());
+        assertEquals(3, full.slots().get(0).orElseThrow().amount());
     }
 
     @Test
