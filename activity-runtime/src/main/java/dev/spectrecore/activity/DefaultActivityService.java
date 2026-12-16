@@ -76,6 +76,12 @@ public final class DefaultActivityService implements ActivityService {
             return result(ActivityOperationStatus.INVALID_PARTICIPANTS, null);
         }
         long now = nanoTime.getAsLong();
+        for (ActivityRunId activeId : Set.copyOf(activeByPlayer.values())) {
+            MutableRun active = runs.get(activeId);
+            if (active != null) {
+                expireIfNeeded(active, now);
+            }
+        }
         for (PlayerId player : copy) {
             Objects.requireNonNull(player, "participant");
             ActivityRunId activeId = activeByPlayer.get(player);
