@@ -87,7 +87,9 @@ class ResourceRuntimeServiceTest {
         NamespacedId oreId = NamespacedId.parse("demo:ore");
         ItemDefinition ore = new ItemDefinition(
                 oreId, "Ore", Optional.empty(), 64, java.util.Set.of(), Map.of());
-        ItemCatalog items = () -> new ItemCatalogSnapshot(1, Map.of(oreId, ore));
+        var itemSnapshot = new java.util.concurrent.atomic.AtomicReference<>(
+                new ItemCatalogSnapshot(1, Map.of(oreId, ore)));
+        ItemCatalog items = itemSnapshot::get;
         ResourceRuntimeService service = new ResourceRuntimeService(
                 new ResourceDefinitionParser(), items,
                 (table, catalog, random) -> java.util.List.of(),
@@ -98,6 +100,7 @@ class ResourceRuntimeServiceTest {
         var loaded = service.reload(new ContentSnapshot(1, Map.of(first.id(), first)));
         assertTrue(loaded.successful());
 
+        itemSnapshot.set(new ItemCatalogSnapshot(2, Map.of(oreId, ore)));
         ContentDefinition second = resourceDefinition("demo:second", "minecraft:stone");
         var rejected = service.reload(new ContentSnapshot(2, Map.of(
                 first.id(), first, second.id(), second)));
