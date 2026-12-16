@@ -49,18 +49,20 @@ public final class PackManifestLoader {
             fields.put(field, value);
         });
 
-        NamespacedId id = NamespacedId.parse(requiredString(fields, "id"));
-        PackVersion version = PackVersion.parse(requiredString(fields, "version"));
-        PackVersion minimumEngine = PackVersion.parse(requiredString(fields, "minimum-engine-version"));
-        Map<NamespacedId, VersionRange> dependencies = parseDependencies(fields.get("dependencies"));
-        Set<NamespacedId> requiredCapabilities =
-                parseIds(fields.get("required-capabilities"), "required-capabilities");
-        Set<NamespacedId> optionalCapabilities =
-                parseIds(fields.get("optional-capabilities"), "optional-capabilities");
-
         try {
+            NamespacedId id = NamespacedId.parse(requiredString(fields, "id"));
+            PackVersion version = PackVersion.parse(requiredString(fields, "version"));
+            PackVersion minimumEngine =
+                    PackVersion.parse(requiredString(fields, "minimum-engine-version"));
+            Map<NamespacedId, VersionRange> dependencies = parseDependencies(fields.get("dependencies"));
+            Set<NamespacedId> requiredCapabilities =
+                    parseIds(fields.get("required-capabilities"), "required-capabilities");
+            Set<NamespacedId> optionalCapabilities =
+                    parseIds(fields.get("optional-capabilities"), "optional-capabilities");
             return new PackManifest(id, version, minimumEngine,
                     dependencies, requiredCapabilities, optionalCapabilities);
+        } catch (ContentPackException failure) {
+            throw failure;
         } catch (IllegalArgumentException | NullPointerException failure) {
             throw new ContentPackException("Invalid pack manifest definition: "
                     + failure.getMessage(), failure);

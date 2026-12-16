@@ -26,6 +26,12 @@ public record VersionRange(PackVersion minimumInclusive, PackVersion maximumExcl
         if (trimmed.isEmpty()) {
             throw new IllegalArgumentException("Version range must not be blank");
         }
+        if (trimmed.startsWith(">=") && !trimmed.contains(" ")) {
+            return new VersionRange(PackVersion.parse(trimmed.substring(2)), null);
+        }
+        if (trimmed.startsWith("<") && !trimmed.contains(" ")) {
+            return new VersionRange(new PackVersion(0, 0, 0), PackVersion.parse(trimmed.substring(1)));
+        }
         if (!trimmed.contains(" ")) {
             String exact = trimmed.startsWith("=") ? trimmed.substring(1) : trimmed;
             return exact(PackVersion.parse(exact));
