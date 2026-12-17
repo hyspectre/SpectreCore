@@ -107,7 +107,7 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
         if (itemSnapshot.generation() != equipmentSnapshot.generation()) {
             return new ReforgeResult(ReforgeStatus.INVALID_EQUIPMENT, Optional.empty());
         }
-        var stoneRule = equipmentSnapshot.stones().get(stone.definitionId());
+        var stoneRule = equipmentSnapshot.stonesByItem().get(stone.definitionId());
         var itemDefinition = itemSnapshot.definitions().get(item.definitionId());
         var stoneDefinition = itemSnapshot.definitions().get(stone.definitionId());
         if (stoneRule == null || stoneDefinition == null) {
