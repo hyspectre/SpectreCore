@@ -49,6 +49,9 @@ public final class PaperItemAdapter {
 
         ItemStack stack = new ItemStack(material, instance.amount());
         ItemMeta meta = stack.getItemMeta();
+        // The logical item definition owns its stack limit, not the vanilla
+        // material default. Paper persists this limit in the item's metadata.
+        meta.setMaxStackSize(definition.maxStackSize());
         meta.customName(Component.text(definition.displayName()));
         PersistentDataContainer data = meta.getPersistentDataContainer();
         data.set(definitionKey, PersistentDataType.STRING, definition.id().toString());
