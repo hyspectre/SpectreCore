@@ -210,6 +210,51 @@ public final class DefaultPartyService implements PartyService {
         return result(PartyOperationStatus.SUCCESS, null);
     }
 
+    /** Returns a stable, deterministic snapshot of all parties for persistence. */
+    public synchronized List<PartySnapshot> snapshots() {
+        return parties.values().stream()
+                .map(MutableParty::snapshot)
+                .sorted((left, right) -> left.id().compareTo(right.id()))
+                .toList();
+    }
+
+    /**
+     * Restores party membership atomically. Invitations are intentionally ephemeral and are not restored.
+     * Invalid or conflicting snapshots are rejected without changing the current service state.
+     */
+    public synchronized void restore(List<PartySnapshot> snapshots) {
+        Objects.requireNonNull(snapshots, "snapshots");
+        if (snapshots.size() > MAX_PARTIES) {
+            throw new IllegalArgumentException("Persisted party count exceeds supported limit");
+        }
+        Map<PartyId, MutableParty> restoredParties = new HashMap<>();
+        Map<PlayerId, PartyId> restoredMembership = new HashMap<>();
+        for (PartySnapshot snapshot : snapshots) {
+            Objects.requireNonNull(snapshot, "party snapshot");
+            if (snapshot.members().size() > maximumMembers) {
+                throw new IllegalArgumentException("Persisted party exceeds configured member limit");
+            }
+            MutableParty party = new MutableParty(snapshot.id(), snapshot.leader());
+            party.members.clear();
+            party.members.addAll(snapshot.members());
+            party.revision = snapshot.revision();
+            if (restoredParties.putIfAbsent(party.id, party) != null) {
+                throw new IllegalArgumentException("Duplicate persisted party ID: " + party.id);
+            }
+            for (PlayerId member : party.members) {
+                if (restoredMembership.putIfAbsent(member, party.id) != null) {
+                    throw new IllegalArgumentException("Player belongs to multiple persisted parties: " + member);
+                }
+            }
+        }
+        parties.clear();
+        parties.putAll(restoredParties);
+        membership.clear();
+        membership.putAll(restoredMembership);
+        invitesByTarget.clear();
+        inviteTargets.clear();
+    }
+
     @Override
     public synchronized Optional<PartySnapshot> partyOf(PlayerId player) {
         Objects.requireNonNull(player, "player");

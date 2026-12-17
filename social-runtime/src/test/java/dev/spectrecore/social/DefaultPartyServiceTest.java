@@ -49,6 +49,40 @@ class DefaultPartyServiceTest {
     }
 
     @Test
+    void restoresStablePartyIdentityLeadershipAndMembership() {
+        DefaultPartyService original = new DefaultPartyService(4);
+        PlayerId leader = new PlayerId(UUID.randomUUID());
+        PlayerId member = new PlayerId(UUID.randomUUID());
+        var created = original.create(leader).party().orElseThrow();
+        original.invite(leader, member);
+        original.accept(member, created.id());
+        var expected = original.partyOf(member).orElseThrow();
+
+        DefaultPartyService restored = new DefaultPartyService(4);
+        restored.restore(original.snapshots());
+
+        assertEquals(expected, restored.partyOf(leader).orElseThrow());
+        assertEquals(expected, restored.partyOf(member).orElseThrow());
+        assertTrue(restored.invites(member).isEmpty());
+    }
+
+    @Test
+    void rejectsConflictingRestoreWithoutDestroyingExistingState() {
+        DefaultPartyService service = new DefaultPartyService(4);
+        PlayerId leader = new PlayerId(UUID.randomUUID());
+        var existing = service.create(leader).party().orElseThrow();
+        PlayerId shared = new PlayerId(UUID.randomUUID());
+        var first = new dev.spectrecore.api.social.PartySnapshot(
+                dev.spectrecore.api.social.PartyId.create(), shared, java.util.List.of(shared), 0);
+        var second = new dev.spectrecore.api.social.PartySnapshot(
+                dev.spectrecore.api.social.PartyId.create(), shared, java.util.List.of(shared), 0);
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class, () -> service.restore(java.util.List.of(first, second)));
+        assertEquals(existing, service.partyOf(leader).orElseThrow());
+    }
+
+    @Test
     void expiresInvitesUsingMonotonicTime() {
         AtomicLong clock = new AtomicLong();
         DefaultPartyService service = new DefaultPartyService(4, clock::get);
