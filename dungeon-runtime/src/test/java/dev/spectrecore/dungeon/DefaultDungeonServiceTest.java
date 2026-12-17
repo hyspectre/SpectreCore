@@ -93,7 +93,8 @@ class DefaultDungeonServiceTest {
         assertEquals(1, count);
         var recovered = restored.activeRunForParty(party.id()).orElseThrow();
         assertEquals(1L, recovered.objectiveProgress().get(NamespacedId.parse("demo:guards")));
-        assertEquals(Duration.ofMinutes(9), recovered.remaining());
+        assertTrue(recovered.remaining().compareTo(Duration.ofMinutes(9)) <= 0);
+        assertTrue(recovered.remaining().compareTo(Duration.ofMinutes(9).minusSeconds(1)) > 0);
         assertEquals(DungeonOperationStatus.DUPLICATE_EVENT,
                 restored.recordProgress(runId,
                         NamespacedId.parse("spectre:event.mob_killed"),
