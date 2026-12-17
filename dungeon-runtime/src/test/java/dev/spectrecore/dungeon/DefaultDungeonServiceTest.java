@@ -38,7 +38,8 @@ class DefaultDungeonServiceTest {
                 new DungeonStageDefinition(NamespacedId.parse("demo:seal"), List.of(
                         new DungeonObjectiveDefinition(
                                 NamespacedId.parse("demo:seal_objective"), interacted,
-                                NamespacedId.parse("demo:crypt_seal"), 1)))));
+                                NamespacedId.parse("demo:crypt_seal"), 1)))),
+                new dev.spectrecore.api.dungeon.DungeonRegionDefinition("world", "demo_crypt"));
     }
 
     @Test
@@ -81,7 +82,8 @@ class DefaultDungeonServiceTest {
                         List.of(new DungeonObjectiveDefinition(
                                 NamespacedId.parse("demo:objective"),
                                 NamespacedId.parse("spectre:event.test"),
-                                NamespacedId.parse("demo:target"), 1)))));
+                                NamespacedId.parse("demo:target"), 1)))),
+                new dev.spectrecore.api.dungeon.DungeonRegionDefinition("world", "demo_short"));
         PartySnapshot party = party(1);
         var started = service.start(shortDungeon, party);
         clock.addAndGet(Duration.ofSeconds(5).toNanos());
@@ -103,7 +105,8 @@ class DefaultDungeonServiceTest {
                         List.of(new DungeonObjectiveDefinition(
                                 NamespacedId.parse("demo:objective"),
                                 NamespacedId.parse("spectre:event.test"),
-                                NamespacedId.parse("demo:target"), 1)))));
+                                NamespacedId.parse("demo:target"), 1)))),
+                new dev.spectrecore.api.dungeon.DungeonRegionDefinition("world", "demo_short"));
         var first = service.start(shortDungeon, party(1));
         clock.addAndGet(Duration.ofSeconds(2).toNanos());
 
