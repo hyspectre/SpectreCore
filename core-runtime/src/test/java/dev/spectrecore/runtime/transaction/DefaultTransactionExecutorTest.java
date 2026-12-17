@@ -109,8 +109,9 @@ class DefaultTransactionExecutorTest {
                     .filter(status -> status == TransactionExecutionStatus.APPLIED).count());
             assertEquals(1, results.stream()
                     .filter(status -> status == TransactionExecutionStatus.DUPLICATE).count());
-            assertEquals(Optional.of(new StorageValue(1, new byte[] {7})),
-                    storage.read(account).toCompletableFuture().join());
+            StorageValue committed = storage.read(account).toCompletableFuture().join().orElseThrow();
+            assertEquals(1, committed.schemaVersion());
+            org.junit.jupiter.api.Assertions.assertArrayEquals(new byte[] {7}, committed.payload());
         } finally {
             storage.closeAsync().toCompletableFuture().join();
         }
