@@ -49,14 +49,14 @@ public final class DefaultCombatService implements CombatService {
         // the full modifier list separately for every attribute in the damage formula.
         Map<NamespacedId, Double> attackerAttributes =
                 attributes.evaluateMany(request.attacker().attributes(), ATTACKER_ATTRIBUTES);
-        double attackPower = Math.max(0.0, value(attackerAttributes, ATTACK_POWER, 1.0));
+        double attackPower = Math.max(0.0, value(attackerAttributes, request.attacker().attributes(), ATTACK_POWER, 1.0));
         double modifiedDamage = Math.min(rules.maximumDamage(), request.baseDamage() * attackPower);
         double criticalChance = clamp(
-                value(attackerAttributes, CRITICAL_CHANCE, 0.0), 0.0, 1.0);
+                value(attackerAttributes, request.attacker().attributes(), CRITICAL_CHANCE, 0.0), 0.0, 1.0);
         boolean critical = criticalChance > 0.0 && random.nextDouble() < criticalChance;
         if (critical) {
             double criticalMultiplier = clamp(
-                    value(attackerAttributes, CRITICAL_MULTIPLIER, 1.5), 1.0, 10.0);
+                    value(attackerAttributes, request.attacker().attributes(), CRITICAL_MULTIPLIER, 1.5), 1.0, 10.0);
             modifiedDamage = Math.min(rules.maximumDamage(), modifiedDamage * criticalMultiplier);
         }
 
@@ -66,13 +66,13 @@ public final class DefaultCombatService implements CombatService {
                     attributes.evaluateMany(request.target().attributes(), TARGET_ATTRIBUTES);
             NamespacedId defenseAttribute = request.damageType() == CombatDamageType.PHYSICAL
                     ? ARMOR : MAGIC_RESISTANCE;
-            double defense = Math.max(0.0, value(targetAttributes, defenseAttribute, 0.0));
+            double defense = Math.max(0.0, value(targetAttributes, request.target().attributes(), defenseAttribute, 0.0));
             double armorReduction = Math.min(
                     rules.maximumArmorReduction(), defense / (defense + rules.armorConstant()));
             finalDamage *= 1.0 - armorReduction;
 
             double resistance = clamp(
-                    value(targetAttributes, DAMAGE_RESISTANCE, 0.0),
+                    value(targetAttributes, request.target().attributes(), DAMAGE_RESISTANCE, 0.0),
                     0.0, rules.maximumResistance());
             finalDamage *= 1.0 - resistance;
         }
@@ -83,8 +83,14 @@ public final class DefaultCombatService implements CombatService {
                 modifiedDamage, finalDamage, critical);
     }
 
-    private double value(Map<NamespacedId, Double> evaluated, NamespacedId id, double fallback) {
-        return evaluated.getOrDefault(id, fallback);
+    private double value(
+            Map<NamespacedId, Double> evaluated,
+            dev.spectrecore.api.attribute.AttributeSnapshot snapshot,
+            NamespacedId id,
+            double fallback) {
+        boolean explicitlyDefined = snapshot.baseValues().containsKey(id)
+                || snapshot.modifiers().stream().anyMatch(modifier -> modifier.attributeId().equals(id));
+        return explicitlyDefined ? evaluated.getOrDefault(id, fallback) : fallback;
     }
 
     private double clamp(double value, double minimum, double maximum) {
