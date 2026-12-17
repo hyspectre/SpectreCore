@@ -116,10 +116,13 @@ public final class DefaultDungeonService implements DungeonService {
                     || snapshot.members().size() > definition.maximumPartySize()) {
                 continue;
             }
-            Set<NamespacedId> expectedObjectives = new HashSet<>();
+            Map<NamespacedId, Long> requiredObjectives = new HashMap<>();
             definition.stages().get(snapshot.stageIndex()).objectives()
-                    .forEach(objective -> expectedObjectives.add(objective.id()));
-            if (!expectedObjectives.equals(snapshot.objectiveProgress().keySet())
+                    .forEach(objective -> requiredObjectives.put(objective.id(), objective.requiredAmount()));
+            boolean invalidProgress = !requiredObjectives.keySet().equals(snapshot.objectiveProgress().keySet())
+                    || snapshot.objectiveProgress().entrySet().stream().anyMatch(entry ->
+                            entry.getValue() > requiredObjectives.getOrDefault(entry.getKey(), -1L));
+            if (!definition.id().equals(snapshot.dungeonId()) || invalidProgress
                     || saved.processedEvents().size() > MAX_PROCESSED_EVENTS_PER_RUN
                     || restoredParties.containsKey(snapshot.partyId())) {
                 continue;
