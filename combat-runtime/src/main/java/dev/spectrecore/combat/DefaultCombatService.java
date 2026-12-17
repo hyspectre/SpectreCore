@@ -10,7 +10,9 @@ import dev.spectrecore.api.combat.DamageResult;
 import dev.spectrecore.api.id.NamespacedId;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /** Deterministic combat formula with bounded crit, armor and resistance handling. */
@@ -47,32 +49,34 @@ public final class DefaultCombatService implements CombatService {
 
         // Group and sort modifiers once per combatant instead of rescanning and sorting
         // the full modifier list separately for every attribute in the damage formula.
+        Set<NamespacedId> attackerDefined = definedAttributes(request.attacker().attributes());
         Map<NamespacedId, Double> attackerAttributes =
                 attributes.evaluateMany(request.attacker().attributes(), ATTACKER_ATTRIBUTES);
-        double attackPower = Math.max(0.0, value(attackerAttributes, request.attacker().attributes(), ATTACK_POWER, 1.0));
+        double attackPower = Math.max(0.0, value(attackerAttributes, attackerDefined, ATTACK_POWER, 1.0));
         double modifiedDamage = Math.min(rules.maximumDamage(), request.baseDamage() * attackPower);
         double criticalChance = clamp(
-                value(attackerAttributes, request.attacker().attributes(), CRITICAL_CHANCE, 0.0), 0.0, 1.0);
+                value(attackerAttributes, attackerDefined, CRITICAL_CHANCE, 0.0), 0.0, 1.0);
         boolean critical = criticalChance > 0.0 && random.nextDouble() < criticalChance;
         if (critical) {
             double criticalMultiplier = clamp(
-                    value(attackerAttributes, request.attacker().attributes(), CRITICAL_MULTIPLIER, 1.5), 1.0, 10.0);
+                    value(attackerAttributes, attackerDefined, CRITICAL_MULTIPLIER, 1.5), 1.0, 10.0);
             modifiedDamage = Math.min(rules.maximumDamage(), modifiedDamage * criticalMultiplier);
         }
 
         double finalDamage = modifiedDamage;
         if (request.damageType() != CombatDamageType.TRUE) {
+            Set<NamespacedId> targetDefined = definedAttributes(request.target().attributes());
             Map<NamespacedId, Double> targetAttributes =
                     attributes.evaluateMany(request.target().attributes(), TARGET_ATTRIBUTES);
             NamespacedId defenseAttribute = request.damageType() == CombatDamageType.PHYSICAL
                     ? ARMOR : MAGIC_RESISTANCE;
-            double defense = Math.max(0.0, value(targetAttributes, request.target().attributes(), defenseAttribute, 0.0));
+            double defense = Math.max(0.0, value(targetAttributes, targetDefined, defenseAttribute, 0.0));
             double armorReduction = Math.min(
                     rules.maximumArmorReduction(), defense / (defense + rules.armorConstant()));
             finalDamage *= 1.0 - armorReduction;
 
             double resistance = clamp(
-                    value(targetAttributes, request.target().attributes(), DAMAGE_RESISTANCE, 0.0),
+                    value(targetAttributes, targetDefined, DAMAGE_RESISTANCE, 0.0),
                     0.0, rules.maximumResistance());
             finalDamage *= 1.0 - resistance;
         }
@@ -83,14 +87,19 @@ public final class DefaultCombatService implements CombatService {
                 modifiedDamage, finalDamage, critical);
     }
 
+    private Set<NamespacedId> definedAttributes(
+            dev.spectrecore.api.attribute.AttributeSnapshot snapshot) {
+        Set<NamespacedId> defined = new HashSet<>(snapshot.baseValues().keySet());
+        snapshot.modifiers().forEach(modifier -> defined.add(modifier.attributeId()));
+        return defined;
+    }
+
     private double value(
             Map<NamespacedId, Double> evaluated,
-            dev.spectrecore.api.attribute.AttributeSnapshot snapshot,
+            Set<NamespacedId> defined,
             NamespacedId id,
             double fallback) {
-        boolean explicitlyDefined = snapshot.baseValues().containsKey(id)
-                || snapshot.modifiers().stream().anyMatch(modifier -> modifier.attributeId().equals(id));
-        return explicitlyDefined ? evaluated.getOrDefault(id, fallback) : fallback;
+        return defined.contains(id) ? evaluated.getOrDefault(id, fallback) : fallback;
     }
 
     private double clamp(double value, double minimum, double maximum) {
