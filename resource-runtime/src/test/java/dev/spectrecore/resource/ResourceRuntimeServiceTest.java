@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.spectrecore.api.cooldown.CooldownService;
 import dev.spectrecore.api.id.NamespacedId;
+import dev.spectrecore.api.id.PlayerId;
+import dev.spectrecore.api.resource.ResourceActionStatus;
+import dev.spectrecore.api.resource.ResourceKind;
 import dev.spectrecore.api.item.ItemCatalog;
 import dev.spectrecore.api.item.ItemCatalogSnapshot;
 import dev.spectrecore.api.item.ItemDefinition;
@@ -116,6 +119,42 @@ class ResourceRuntimeServiceTest {
         assertEquals(1, service.forTarget(
                 dev.spectrecore.api.resource.ResourceKind.MINING,
                 NamespacedId.parse("minecraft:stone")).size());
+    }
+
+    @Test
+    void inFlightGatherUsesTheItemSnapshotValidatedDuringReload() {
+        NamespacedId oreId = NamespacedId.parse("demo:ore");
+        ItemDefinition ore = new ItemDefinition(
+                oreId, "Ore", Optional.empty(), 64, java.util.Set.of(), Map.of());
+        var itemSnapshot = new java.util.concurrent.atomic.AtomicReference<>(
+                new ItemCatalogSnapshot(1, Map.of(oreId, ore)));
+        var advanceOnRead = new java.util.concurrent.atomic.AtomicBoolean();
+        ItemCatalog items = () -> {
+            ItemCatalogSnapshot snapshot = itemSnapshot.get();
+            if (advanceOnRead.compareAndSet(true, false)) {
+                itemSnapshot.set(new ItemCatalogSnapshot(2, Map.of()));
+            }
+            return snapshot;
+        };
+        LootService loot = (table, catalog, random) -> {
+            assertTrue(catalog.find(oreId).isPresent(),
+                    "resource generation must retain its validated item catalog");
+            return java.util.List.of();
+        };
+        ResourceRuntimeService service = new ResourceRuntimeService(
+                new ResourceDefinitionParser(), items, loot,
+                new dev.spectrecore.runtime.cooldown.DefaultCooldownService(),
+                java.util.random.RandomGenerator::getDefault);
+        ContentDefinition resource = resourceDefinition("demo:pinned", "minecraft:stone");
+        assertTrue(service.reload(new ContentSnapshot(1, Map.of(resource.id(), resource))).successful());
+
+        advanceOnRead.set(true);
+        var result = service.gatherForTarget(
+                new PlayerId(java.util.UUID.randomUUID()), ResourceKind.MINING,
+                NamespacedId.parse("minecraft:stone"), Optional.empty());
+
+        assertEquals(ResourceActionStatus.SUCCESS, result.status());
+        assertEquals(2, itemSnapshot.get().generation());
     }
 
     private static ContentDefinition resourceDefinition(String id, String target) {
