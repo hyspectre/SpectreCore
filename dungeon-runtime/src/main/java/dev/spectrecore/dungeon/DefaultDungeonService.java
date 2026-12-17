@@ -127,13 +127,14 @@ public final class DefaultDungeonService implements DungeonService {
                     || restoredParties.containsKey(snapshot.partyId())) {
                 continue;
             }
+            long remainingMillis = saved.expiresAtEpochMillis() - System.currentTimeMillis();
             long remainingNanos;
             try {
-                remainingNanos = snapshot.remaining().toNanos();
+                remainingNanos = Duration.ofMillis(remainingMillis).toNanos();
             } catch (ArithmeticException overflow) {
                 continue;
             }
-            if (remainingNanos <= 0 || remainingNanos > Duration.ofHours(24).toNanos()) {
+            if (remainingMillis <= 0 || remainingNanos > Duration.ofHours(24).toNanos()) {
                 continue;
             }
             MutableRun run = new MutableRun(
