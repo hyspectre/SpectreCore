@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Shared idempotency ledger and atomic commit coordinator for domain transactions. */
 public final class DefaultTransactionExecutor implements TransactionExecutor {
@@ -30,7 +31,12 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
     private record LedgerFingerprint(NamespacedId type, byte[] digest) {
     }
 
+    private record InFlight(NamespacedId type, byte[] digest,
+                            CompletableFuture<TransactionExecutionResult> completion) {
+    }
+
     private final StorageProvider storage;
+    private final ConcurrentHashMap<TransactionId, InFlight> inFlight = new ConcurrentHashMap<>();
 
     public DefaultTransactionExecutor(StorageProvider storage) {
         this.storage = Objects.requireNonNull(storage, "storage");
@@ -50,6 +56,43 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
     @Override
     public CompletionStage<TransactionExecutionResult> execute(TransactionPlan plan) {
         Objects.requireNonNull(plan, "plan");
+        byte[] requestedDigest = digest(plan.fingerprint());
+        CompletableFuture<TransactionExecutionResult> completion = new CompletableFuture<>();
+        InFlight candidate = new InFlight(plan.type(), requestedDigest, completion);
+        InFlight active = inFlight.putIfAbsent(plan.id(), candidate);
+        if (active != null) {
+            if (!active.type().equals(plan.type())
+                    || !MessageDigest.isEqual(active.digest(), requestedDigest)) {
+                return CompletableFuture.completedFuture(
+                        new TransactionExecutionResult(TransactionExecutionStatus.ID_REUSED));
+            }
+            return active.completion().thenApply(result ->
+                    result.status() == TransactionExecutionStatus.APPLIED
+                            ? new TransactionExecutionResult(TransactionExecutionStatus.DUPLICATE)
+                            : result);
+        }
+
+        CompletionStage<TransactionExecutionResult> persisted;
+        try {
+            persisted = executePersisted(plan, requestedDigest);
+        } catch (Throwable failure) {
+            inFlight.remove(plan.id(), candidate);
+            completion.completeExceptionally(failure);
+            return completion;
+        }
+        persisted.whenComplete((result, failure) -> {
+            inFlight.remove(plan.id(), candidate);
+            if (failure != null) {
+                completion.completeExceptionally(failure);
+            } else {
+                completion.complete(result);
+            }
+        });
+        return completion;
+    }
+
+    private CompletionStage<TransactionExecutionResult> executePersisted(
+            TransactionPlan plan, byte[] requestedDigest) {
         StorageKey ledgerKey = ledgerKey(plan.id());
         for (StorageCondition condition : plan.conditions()) {
             if (condition.key().namespace().equals(LEDGER_NAMESPACE)) {
@@ -64,7 +107,6 @@ public final class DefaultTransactionExecutor implements TransactionExecutor {
             }
         }
 
-        byte[] requestedDigest = digest(plan.fingerprint());
         return storage.read(ledgerKey).thenCompose(existing -> {
             if (existing.isPresent()) {
                 return CompletableFuture.completedFuture(
