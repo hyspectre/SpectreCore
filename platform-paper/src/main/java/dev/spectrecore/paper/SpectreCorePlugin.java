@@ -46,6 +46,7 @@ import dev.spectrecore.paper.adventure.QuestProgressListener;
 import dev.spectrecore.paper.resource.PaperResourceListener;
 import dev.spectrecore.paper.production.PaperCraftingAdapter;
 import dev.spectrecore.paper.player.PlayerProfileManager;
+import dev.spectrecore.paper.persistence.PartyStatePersistence;
 import dev.spectrecore.paper.player.PlayerProfileListener;
 import dev.spectrecore.progression.ProgressionDefinitionParser;
 import dev.spectrecore.progression.ProgressionRuntimeService;
@@ -134,7 +135,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private DefaultCooldownService cooldowns;
     private DefaultLootService loot;
     private DefaultEventBus events;
-    private PartyService parties;
+    private DefaultPartyService parties;
+    private final AtomicBoolean partyPersistencePending = new AtomicBoolean();
     private volatile SqliteStorageProvider storage;
 
     private record ReloadBundle(
@@ -188,7 +190,27 @@ public final class SpectreCorePlugin extends JavaPlugin {
                                 getServer().getPluginManager().disablePlugin(this);
                                 return;
                             }
-                            startRuntime();
+                            PartyStatePersistence.load(provider).whenComplete((restoredParties, partyLoadFailure) -> {
+                                try {
+                                    getServer().getScheduler().runTask(this, () -> {
+                                        if (shuttingDown.get()) {
+                                            return;
+                                        }
+                                        if (partyLoadFailure != null) {
+                                            getLogger().severe("Party recovery failed; refusing to start: "
+                                                    + partyLoadFailure.getMessage());
+                                            getServer().getPluginManager().disablePlugin(this);
+                                            return;
+                                        }
+                                        parties = restoredParties;
+                                        startRuntime();
+                                    });
+                                } catch (RuntimeException schedulingFailure) {
+                                    getLogger().severe("Could not schedule party recovery: "
+                                            + schedulingFailure.getMessage());
+                                    getServer().getPluginManager().disablePlugin(this);
+                                }
+                            });
                         });
                     } catch (RuntimeException schedulingFailure) {
                         if (provider != null) {
@@ -216,7 +238,6 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 events = new DefaultEventBus((event, failure) ->
                         getLogger().severe("Event listener failed for "
                                 + event.getClass().getName() + ": " + failure));
-                parties = new DefaultPartyService();
                 attributes = new DefaultAttributeService();
                 combat = new DefaultCombatService(attributes, CombatRuleSet.defaults());
                 statusEffects = new DefaultStatusEffectService();
@@ -771,8 +792,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("This command can only be used by a player.");
             return;
         }
-        if (parties == null) {
+        DefaultPartyService service = parties;
+        if (service == null) {
             sender.sendMessage("The party service is not ready.");
+            return;
+        }
+        if (partyPersistencePending.get()) {
+            sender.sendMessage("Party data is being saved. Try again in a moment.");
             return;
         }
         PlayerId playerId = new PlayerId(player.getUniqueId());
@@ -782,10 +808,14 @@ public final class SpectreCorePlugin extends JavaPlugin {
         }
         switch (args[1].toLowerCase(java.util.Locale.ROOT)) {
             case "create" -> {
-                var result = parties.create(playerId);
-                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
-                        ? "Party created. Invite players with /spectrecore party invite <player>."
-                        : "Could not create party: " + result.status());
+                var before = service.snapshots();
+                var result = service.create(playerId);
+                if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
+                    sender.sendMessage("Could not create party: " + result.status());
+                    return;
+                }
+                persistPartyMutation(service, before, sender,
+                        "Party created. Invite players with /spectrecore party invite <player>.");
             }
             case "invite" -> {
                 if (args.length != 3) {
@@ -797,13 +827,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     sender.sendMessage("That player is not online.");
                     return;
                 }
-                var result = parties.invite(playerId, new PlayerId(target.getUniqueId()));
+                var result = service.invite(playerId, new PlayerId(target.getUniqueId()));
                 sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
                         ? "Party invitation sent to " + target.getName() + "."
                         : "Could not invite player: " + result.status());
             }
             case "invites" -> {
-                var invites = parties.invites(playerId);
+                var invites = service.invites(playerId);
                 if (invites.isEmpty()) {
                     sender.sendMessage("You have no active party invitations.");
                     return;
@@ -819,29 +849,59 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     return;
                 }
                 try {
-                    var result = parties.accept(playerId, new PartyId(UUID.fromString(args[2])));
-                    sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
-                            ? "You joined the party."
-                            : "Could not join party: " + result.status());
+                    var before = service.snapshots();
+                    var result = service.accept(playerId, new PartyId(UUID.fromString(args[2])));
+                    if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
+                        sender.sendMessage("Could not join party: " + result.status());
+                        return;
+                    }
+                    persistPartyMutation(service, before, sender, "You joined the party.");
                 } catch (IllegalArgumentException failure) {
                     sender.sendMessage("Invalid party ID.");
                 }
             }
             case "leave" -> {
-                var result = parties.leave(playerId);
-                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
-                        ? "You left the party."
-                        : "Could not leave party: " + result.status());
+                var before = service.snapshots();
+                var result = service.leave(playerId);
+                if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
+                    sender.sendMessage("Could not leave party: " + result.status());
+                    return;
+                }
+                persistPartyMutation(service, before, sender, "You left the party.");
             }
             case "disband" -> {
-                var result = parties.disband(playerId);
-                sender.sendMessage(result.status() == dev.spectrecore.api.social.PartyOperationStatus.SUCCESS
-                        ? "Party disbanded."
-                        : "Could not disband party: " + result.status());
+                var before = service.snapshots();
+                var result = service.disband(playerId);
+                if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
+                    sender.sendMessage("Could not disband party: " + result.status());
+                    return;
+                }
+                persistPartyMutation(service, before, sender, "Party disbanded.");
             }
             default -> sender.sendMessage(
                     "Usage: /spectrecore party <create|invite|accept|invites|leave|disband>");
         }
+    }
+
+    private void persistPartyMutation(
+            DefaultPartyService service,
+            List<dev.spectrecore.api.social.PartySnapshot> before,
+            CommandSender sender,
+            String successMessage) {
+        if (!partyPersistencePending.compareAndSet(false, true)) {
+            service.restore(before);
+            sender.sendMessage("Party data is busy; the operation was cancelled.");
+            return;
+        }
+        PartyStatePersistence.save(storage, service).whenComplete((ignored, failure) -> {
+            if (failure != null) {
+                service.restore(before);
+            }
+            partyPersistencePending.set(false);
+            scheduleMessage(() -> sender.sendMessage(failure == null
+                    ? successMessage
+                    : "Party operation was rolled back because storage failed: " + failure.getMessage()));
+        });
     }
 
     private void moneyCommand(CommandSender sender, String[] args) {
