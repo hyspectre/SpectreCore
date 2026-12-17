@@ -4,6 +4,7 @@ import dev.spectrecore.api.cooldown.CooldownService;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.id.PlayerId;
 import dev.spectrecore.api.item.ItemCatalog;
+import dev.spectrecore.api.item.ItemCatalogSnapshot;
 import dev.spectrecore.api.item.ItemInstance;
 import dev.spectrecore.api.loot.LootService;
 import dev.spectrecore.api.resource.ResourceActionResult;
@@ -71,7 +72,8 @@ public final class ResourceRuntimeService implements ResourceService {
             return new ResourceReloadResult(false, previous.snapshot(),
                     List.of("Resource catalog cannot move backwards or reload the same generation"));
         }
-        if (items.snapshot().generation() != content.generation()) {
+        ItemCatalogSnapshot itemSnapshot = items.snapshot();
+        if (itemSnapshot.generation() != content.generation()) {
             return new ResourceReloadResult(false, previous.snapshot(),
                     List.of("Resource definitions require the matching item catalog generation"));
         }
@@ -86,7 +88,7 @@ public final class ResourceRuntimeService implements ResourceService {
                     .forEach(document -> {
                         ResourceDefinition resource = parser.parse(document);
                         for (var entry : resource.lootTable().entries()) {
-                            if (items.find(entry.itemId()).isEmpty()) {
+                            if (!itemSnapshot.definitions().containsKey(entry.itemId())) {
                                 throw new ContentPackException("Resource " + resource.id()
                                         + " references unknown loot item " + entry.itemId());
                             }
@@ -111,8 +113,11 @@ public final class ResourceRuntimeService implements ResourceService {
         }
 
         ResourceCatalogSnapshot candidate = new ResourceCatalogSnapshot(content.generation(), definitions);
+        // Pin the exact immutable item catalog used during validation. A concurrent
+        // reload cannot make this resource generation resolve against newer item data.
+        ItemCatalog generationItems = () -> itemSnapshot;
         ResourceService service = new DefaultResourceService(
-                definitions, items, loot, cooldowns, randomFactory);
+                definitions, generationItems, loot, cooldowns, randomFactory);
         Map<ResourceKind, Map<NamespacedId, ResourceDefinition>> frozenTargets =
                 new EnumMap<>(ResourceKind.class);
         targetIndex.forEach((kind, targets) -> frozenTargets.put(kind, Map.copyOf(targets)));
