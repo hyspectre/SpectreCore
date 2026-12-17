@@ -51,7 +51,12 @@ public final class PartyStatePersistence {
     public static CompletionStage<Void> save(StorageProvider storage, DefaultPartyService service) {
         Objects.requireNonNull(storage, "storage");
         Objects.requireNonNull(service, "service");
-        byte[] payload = encode(service.snapshots());
+        final byte[] payload;
+        try {
+            payload = encode(service.snapshots());
+        } catch (RuntimeException failure) {
+            return java.util.concurrent.CompletableFuture.failedFuture(failure);
+        }
         return storage.writeBatch(List.of(
                 new StorageMutation.Upsert(KEY, new StorageValue(SCHEMA_VERSION, payload))));
     }

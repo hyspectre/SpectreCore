@@ -57,7 +57,12 @@ public final class DungeonStatePersistence {
     public static CompletionStage<Void> save(
             StorageProvider storage, List<PersistedDungeonRun> activeRuns) {
         Objects.requireNonNull(storage, "storage");
-        byte[] payload = encode(activeRuns);
+        final byte[] payload;
+        try {
+            payload = encode(activeRuns);
+        } catch (RuntimeException failure) {
+            return java.util.concurrent.CompletableFuture.failedFuture(failure);
+        }
         return storage.writeBatch(List.of(
                 new StorageMutation.Upsert(KEY, new StorageValue(SCHEMA_VERSION, payload))));
     }

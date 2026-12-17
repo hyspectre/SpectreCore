@@ -939,7 +939,10 @@ public final class SpectreCorePlugin extends JavaPlugin {
             sender.sendMessage("Party data is busy; the operation was cancelled.");
             return;
         }
-        PartyStatePersistence.save(storage, service).whenComplete((ignored, failure) -> {
+        CompletionStage<Void> save = storage == null
+                ? CompletableFuture.failedFuture(new IllegalStateException("Party storage is unavailable"))
+                : PartyStatePersistence.save(storage, service);
+        save.whenComplete((ignored, failure) -> {
             if (failure != null) {
                 service.restore(before);
             }
