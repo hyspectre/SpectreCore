@@ -142,6 +142,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private final AtomicBoolean dungeonRecoveryStarted = new AtomicBoolean();
     private final AtomicBoolean dungeonRecoveryComplete = new AtomicBoolean();
     private final AtomicBoolean dungeonPersistenceHealthy = new AtomicBoolean();
+    private final AtomicBoolean dungeonPersistencePending = new AtomicBoolean();
     private volatile SqliteStorageProvider storage;
 
     private record ReloadBundle(
@@ -357,7 +358,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PlayerProfileListener(profileManager), this);
         getServer().getPluginManager().registerEvents(
                 new DungeonProgressListener(parties, dungeonRuns, dungeonRuntime,
-                        dungeonRecoveryComplete::get, this::persistDungeonMutation), this);
+                        this::dungeonReadyForMutation, this::persistDungeonMutation), this);
         getServer().getPluginManager().registerEvents(
                 new QuestProgressListener(adventureRuntime, questService, failure ->
                         getLogger().severe("Quest progress failed: " + failure.getMessage())), this);
@@ -1251,13 +1252,24 @@ public final class SpectreCorePlugin extends JavaPlugin {
         sender.sendMessage("Usage: /spectrecore quest <list|show <quest-id>>");
     }
 
+    private boolean dungeonReadyForMutation() {
+        return dungeonRecoveryComplete.get() && dungeonPersistenceHealthy.get()
+                && !dungeonPersistencePending.get();
+    }
+
     private java.util.concurrent.CompletionStage<Void> persistDungeonMutation(
             List<PersistedDungeonRun> before) {
         DefaultDungeonService service = dungeonRuns;
         if (service == null || storage == null) {
             return CompletableFuture.failedFuture(new IllegalStateException("Dungeon storage is unavailable"));
         }
+        if (!dungeonPersistencePending.compareAndSet(false, true)) {
+            service.restoreActiveRuns(before, id -> dungeonRuntime == null
+                    ? java.util.Optional.empty() : dungeonRuntime.find(id));
+            return CompletableFuture.failedFuture(new IllegalStateException("Another dungeon save is pending"));
+        }
         return DungeonStatePersistence.save(storage, service.persistedActiveRuns()).whenComplete((ignored, failure) -> {
+            dungeonPersistencePending.set(false);
             if (failure != null) {
                 try {
                     service.restoreActiveRuns(before, id -> dungeonRuntime == null
