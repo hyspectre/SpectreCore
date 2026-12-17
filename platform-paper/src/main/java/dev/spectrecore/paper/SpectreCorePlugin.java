@@ -1293,7 +1293,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return;
         }
         if (parties == null || dungeonRuntime == null || dungeonRuns == null
-                || !dungeonRecoveryComplete.get() || !dungeonPersistenceHealthy.get()) {
+                || !dungeonRecoveryComplete.get() || !dungeonPersistenceHealthy.get()
+                || dungeonPersistencePending.get()) {
             sender.sendMessage("Dungeon services are recovering or storage is unavailable.");
             return;
         }

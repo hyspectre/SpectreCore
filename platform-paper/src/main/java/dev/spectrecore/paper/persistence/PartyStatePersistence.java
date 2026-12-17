@@ -25,7 +25,7 @@ public final class PartyStatePersistence {
     private static final int MAGIC = 0x53435054;
     private static final int SCHEMA_VERSION = 1;
     private static final int MAX_PARTIES = 100_000;
-    private static final int MAX_PAYLOAD_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_PAYLOAD_BYTES = 16 * 1024 * 1024;
     private static final StorageKey KEY = new StorageKey(
             NamespacedId.parse("spectre:social"), "parties");
 
