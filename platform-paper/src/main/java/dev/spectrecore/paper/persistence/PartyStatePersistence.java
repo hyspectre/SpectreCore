@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /** Versioned, bounded SQLite persistence for party identity and membership. Invites intentionally expire on restart. */
@@ -51,14 +52,9 @@ public final class PartyStatePersistence {
     public static CompletionStage<Void> save(StorageProvider storage, DefaultPartyService service) {
         Objects.requireNonNull(storage, "storage");
         Objects.requireNonNull(service, "service");
-        final byte[] payload;
-        try {
-            payload = encode(service.snapshots());
-        } catch (RuntimeException failure) {
-            return java.util.concurrent.CompletableFuture.failedFuture(failure);
-        }
-        return storage.writeBatch(List.of(
-                new StorageMutation.Upsert(KEY, new StorageValue(SCHEMA_VERSION, payload))));
+        return CompletableFuture.supplyAsync(() -> encode(service.snapshots()))
+                .thenCompose(payload -> storage.writeBatch(List.of(
+                        new StorageMutation.Upsert(KEY, new StorageValue(SCHEMA_VERSION, payload)))));
     }
 
     static byte[] encode(List<PartySnapshot> parties) {
