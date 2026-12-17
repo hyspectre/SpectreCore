@@ -119,7 +119,7 @@ public final class PaperResourceListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHunt(EntityDeathEvent event) {
         if (contentReloading.getAsBoolean()) {
             return;
