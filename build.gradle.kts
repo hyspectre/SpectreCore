@@ -7,6 +7,7 @@ allprojects {
     version = "0.1.0-alpha"
     repositories {
         maven { url = uri("https://repo.papermc.io/repository/maven-public/") }
+        maven { url = uri("https://maven.enginehub.org/repo/") }
         maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }

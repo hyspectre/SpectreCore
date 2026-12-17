@@ -2,6 +2,7 @@ name: SpectreCore
 version: '${version}'
 main: dev.spectrecore.paper.SpectreCorePlugin
 api-version: '1.21.10'
+depend: [WorldGuard]
 authors: [SpectreCore]
 description: A modular, content-agnostic RPG framework for Paper.
 commands:

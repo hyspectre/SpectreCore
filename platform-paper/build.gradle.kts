@@ -1,5 +1,6 @@
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.15")
     implementation(project(":api"))
     implementation(project(":content-runtime"))
     implementation(project(":event-runtime"))
