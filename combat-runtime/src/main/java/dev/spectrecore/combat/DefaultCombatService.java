@@ -8,9 +8,9 @@ import dev.spectrecore.api.combat.CombatService;
 import dev.spectrecore.api.combat.DamageRequest;
 import dev.spectrecore.api.combat.DamageResult;
 import dev.spectrecore.api.id.NamespacedId;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.random.RandomGenerator;
@@ -52,7 +52,8 @@ public final class DefaultCombatService implements CombatService {
         Set<NamespacedId> attackerDefined = definedAttributes(request.attacker().attributes());
         Map<NamespacedId, Double> attackerAttributes =
                 attributes.evaluateMany(request.attacker().attributes(), ATTACKER_ATTRIBUTES);
-        double attackPower = Math.max(0.0, value(attackerAttributes, attackerDefined, ATTACK_POWER, 1.0));
+        double attackPower = Math.max(
+                0.0, value(attackerAttributes, attackerDefined, ATTACK_POWER, 1.0));
         double modifiedDamage = Math.min(rules.maximumDamage(), request.baseDamage() * attackPower);
         double criticalChance = clamp(
                 value(attackerAttributes, attackerDefined, CRITICAL_CHANCE, 0.0), 0.0, 1.0);
@@ -70,7 +71,8 @@ public final class DefaultCombatService implements CombatService {
                     attributes.evaluateMany(request.target().attributes(), TARGET_ATTRIBUTES);
             NamespacedId defenseAttribute = request.damageType() == CombatDamageType.PHYSICAL
                     ? ARMOR : MAGIC_RESISTANCE;
-            double defense = Math.max(0.0, value(targetAttributes, targetDefined, defenseAttribute, 0.0));
+            double defense = Math.max(
+                    0.0, value(targetAttributes, targetDefined, defenseAttribute, 0.0));
             double armorReduction = Math.min(
                     rules.maximumArmorReduction(), defense / (defense + rules.armorConstant()));
             finalDamage *= 1.0 - armorReduction;
@@ -88,7 +90,7 @@ public final class DefaultCombatService implements CombatService {
     }
 
     private Set<NamespacedId> definedAttributes(
-            dev.spectrecore.api.attribute.AttributeSnapshot snapshot) {
+            AttributeSnapshot snapshot) {
         Set<NamespacedId> defined = new HashSet<>(snapshot.baseValues().keySet());
         snapshot.modifiers().forEach(modifier -> defined.add(modifier.attributeId()));
         return defined;
