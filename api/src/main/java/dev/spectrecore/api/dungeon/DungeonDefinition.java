@@ -12,11 +12,13 @@ public record DungeonDefinition(
         int minimumPartySize,
         int maximumPartySize,
         Duration maximumDuration,
-        List<DungeonStageDefinition> stages) {
+        List<DungeonStageDefinition> stages,
+        DungeonRegionDefinition region) {
     public DungeonDefinition {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(maximumDuration, "maximumDuration");
         Objects.requireNonNull(stages, "stages");
+        Objects.requireNonNull(region, "region");
         stages = List.copyOf(stages);
         if (minimumPartySize < 1 || maximumPartySize < minimumPartySize || maximumPartySize > 32) {
             throw new IllegalArgumentException("Invalid dungeon party size bounds");

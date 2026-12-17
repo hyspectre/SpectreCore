@@ -1,6 +1,7 @@
 package dev.spectrecore.dungeon;
 
 import dev.spectrecore.api.dungeon.DungeonDefinition;
+import dev.spectrecore.api.dungeon.DungeonRegionDefinition;
 import dev.spectrecore.api.dungeon.DungeonObjectiveDefinition;
 import dev.spectrecore.api.dungeon.DungeonStageDefinition;
 import dev.spectrecore.api.id.NamespacedId;
@@ -20,7 +21,7 @@ public final class DungeonDefinitionParser {
     private static final NamespacedId DUNGEON_TYPE = NamespacedId.parse("spectre:dungeon");
     private static final Set<String> FIELDS = Set.of(
             "id", "type", "schema-version", "minimum-party-size",
-            "maximum-party-size", "maximum-duration-seconds", "stages");
+            "maximum-party-size", "maximum-duration-seconds", "region", "stages");
 
     public DungeonDefinition parse(ContentDefinition definition) {
         if (!DUNGEON_TYPE.equals(definition.type())) {
@@ -47,6 +48,15 @@ public final class DungeonDefinitionParser {
         int minimumParty = (int) integer(fields.get("minimum-party-size"), 1, 1, 32);
         int maximumParty = (int) integer(fields.get("maximum-party-size"), 4, 1, 32);
         long durationSeconds = integer(fields.get("maximum-duration-seconds"), 3600, 1, 86_400);
+        Object regionValue = fields.get("region");
+        if (!(regionValue instanceof Map<?, ?> regionFields)) {
+            throw new ContentPackException("Dungeon region must define a WorldGuard world and region ID: "
+                    + definition.id());
+        }
+        validateFields(regionFields, Set.of("world", "id"), "dungeon region");
+        DungeonRegionDefinition region = new DungeonRegionDefinition(
+                boundedText(regionFields.get("world"), "region world"),
+                boundedText(regionFields.get("id"), "WorldGuard region ID"));
         Object stagesValue = fields.get("stages");
         if (!(stagesValue instanceof List<?> stageEntries)
                 || stageEntries.isEmpty() || stageEntries.size() > 32) {
@@ -82,7 +92,7 @@ public final class DungeonDefinitionParser {
         try {
             return new DungeonDefinition(
                     definition.id(), minimumParty, maximumParty,
-                    Duration.ofSeconds(durationSeconds), stages);
+                    Duration.ofSeconds(durationSeconds), stages, region);
         } catch (IllegalArgumentException failure) {
             throw new ContentPackException("Invalid dungeon definition: " + definition.id(), failure);
         }
@@ -105,6 +115,14 @@ public final class DungeonDefinitionParser {
         } catch (IllegalArgumentException failure) {
             throw new ContentPackException("Invalid " + field + " ID: " + text, failure);
         }
+    }
+
+    private String boundedText(Object value, String field) {
+        if (!(value instanceof String text) || text.isBlank() || text.length() > 128
+                || !text.equals(text.trim())) {
+            throw new ContentPackException("Invalid " + field + "; expected 1 to 128 non-blank characters");
+        }
+        return text;
     }
 
     private long integer(Object value, long fallback, long minimum, long maximum) {
