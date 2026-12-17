@@ -41,6 +41,7 @@ import dev.spectrecore.item.ItemReloadResult;
 import dev.spectrecore.item.ItemRuntimeService;
 import dev.spectrecore.paper.item.PaperItemAdapter;
 import dev.spectrecore.paper.dungeon.DungeonProgressListener;
+import dev.spectrecore.paper.dungeon.WorldGuardDungeonRegionAdapter;
 import dev.spectrecore.paper.adventure.QuestProgressListener;
 import dev.spectrecore.paper.resource.PaperResourceListener;
 import dev.spectrecore.paper.production.PaperCraftingAdapter;
@@ -1170,7 +1171,26 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     return;
                 }
                 try {
-                    var result = dungeonRuntime.start(NamespacedId.parse(args[2]), party.orElseThrow());
+                    NamespacedId dungeonId = NamespacedId.parse(args[2]);
+                    var definition = dungeonRuntime.find(dungeonId).orElse(null);
+                    if (definition == null) {
+                        sender.sendMessage("Unknown dungeon: " + dungeonId);
+                        return;
+                    }
+                    if (!WorldGuardDungeonRegionAdapter.exists(definition.region())) {
+                        sender.sendMessage("The configured WorldGuard region is unavailable for this dungeon.");
+                        return;
+                    }
+                    for (var memberId : party.orElseThrow().members()) {
+                        Player member = getServer().getPlayer(memberId.value());
+                        if (member == null
+                                || !WorldGuardDungeonRegionAdapter.contains(member, definition.region())) {
+                            sender.sendMessage(
+                                    "Every party member must be online and inside the configured dungeon region.");
+                            return;
+                        }
+                    }
+                    var result = dungeonRuntime.start(dungeonId, party.orElseThrow());
                     if (result.status() == dev.spectrecore.api.dungeon.DungeonOperationStatus.SUCCESS) {
                         sender.sendMessage("Dungeon run started: " + result.run().orElseThrow().id().value());
                     } else {
