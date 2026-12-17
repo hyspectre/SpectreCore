@@ -85,4 +85,34 @@ class DefaultTransactionExecutorTest {
         org.junit.jupiter.api.Assertions.assertEquals(1, plan.fingerprint()[0]);
         org.junit.jupiter.api.Assertions.assertEquals(2, plan.fingerprint()[1]);
     }
+
+    @Test
+    void concurrentRetriesWithSameIdCommitExactlyOnce() {
+        SqliteStorageProvider storage = SqliteStorageProvider.open(
+                temporaryDirectory.resolve("concurrent-transactions.db"), 64).toCompletableFuture().join();
+        DefaultTransactionExecutor executor = new DefaultTransactionExecutor(storage);
+        StorageKey account = new StorageKey(NamespacedId.parse("demo:account"), "concurrent");
+        TransactionPlan plan = new TransactionPlan(
+                TransactionId.create(),
+                NamespacedId.parse("demo:deposit"),
+                new byte[] {4, 5, 6},
+                List.of(new StorageCondition(account, Optional.empty())),
+                List.of(new StorageMutation.Upsert(account, new StorageValue(1, new byte[] {7}))));
+
+        try {
+            var first = executor.execute(plan).toCompletableFuture();
+            var second = executor.execute(plan).toCompletableFuture();
+            var results = java.util.concurrent.CompletableFuture.allOf(first, second).thenApply(ignored ->
+                    List.of(first.join().status(), second.join().status())).join();
+
+            assertEquals(1, results.stream()
+                    .filter(status -> status == TransactionExecutionStatus.APPLIED).count());
+            assertEquals(1, results.stream()
+                    .filter(status -> status == TransactionExecutionStatus.DUPLICATE).count());
+            assertEquals(Optional.of(new StorageValue(1, new byte[] {7})),
+                    storage.read(account).toCompletableFuture().join());
+        } finally {
+            storage.closeAsync().toCompletableFuture().join();
+        }
+    }
 }
