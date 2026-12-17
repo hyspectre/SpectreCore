@@ -9,6 +9,7 @@ import dev.spectrecore.api.equipment.ReforgeDefinition;
 import dev.spectrecore.api.equipment.ReforgeResult;
 import dev.spectrecore.api.equipment.ReforgeStatus;
 import dev.spectrecore.api.item.ItemCatalog;
+import dev.spectrecore.api.item.ItemCatalogSnapshot;
 import dev.spectrecore.api.item.ItemInstance;
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.content.ContentSnapshot;
@@ -54,7 +55,8 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
             return new EquipmentReloadResult(false, previous,
                     List.of("Equipment catalog cannot move backwards or reload the same generation"));
         }
-        if (items.snapshot().generation() != content.generation()) {
+        ItemCatalogSnapshot itemSnapshot = items.snapshot();
+        if (itemSnapshot.generation() != content.generation()) {
             return new EquipmentReloadResult(false, previous,
                     List.of("Equipment definitions require the matching item catalog generation"));
         }
@@ -69,7 +71,7 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
                     .filter(definition -> definition.type().equals(STONE_TYPE))
                     .forEach(definition -> {
                         var stone = parser.parseStone(definition);
-                        if (items.find(stone.itemId()).isEmpty()) {
+                        if (!itemSnapshot.definitions().containsKey(stone.itemId())) {
                             throw new ContentPackException("Reforge stone references unknown item: " + stone.itemId());
                         }
                         if (!reforges.containsKey(stone.reforgeId())) {
@@ -99,20 +101,22 @@ public final class EquipmentRuntimeService implements EquipmentCatalog {
 
     public ReforgeResult applyReforge(ItemInstance item, ItemInstance stone) {
         Objects.requireNonNull(item, "item");
-        if (items.snapshot().generation() != current.get().generation()) {
+        Objects.requireNonNull(stone, "stone");
+        EquipmentCatalogSnapshot equipmentSnapshot = current.get();
+        ItemCatalogSnapshot itemSnapshot = items.snapshot();
+        if (itemSnapshot.generation() != equipmentSnapshot.generation()) {
             return new ReforgeResult(ReforgeStatus.INVALID_EQUIPMENT, Optional.empty());
         }
-        Objects.requireNonNull(stone, "stone");
-        var stoneRule = findStone(stone.definitionId()).orElse(null);
-        var itemDefinition = items.find(item.definitionId()).orElse(null);
-        var stoneDefinition = items.find(stone.definitionId()).orElse(null);
+        var stoneRule = equipmentSnapshot.stones().get(stone.definitionId());
+        var itemDefinition = itemSnapshot.definitions().get(item.definitionId());
+        var stoneDefinition = itemSnapshot.definitions().get(stone.definitionId());
         if (stoneRule == null || stoneDefinition == null) {
             return new ReforgeResult(ReforgeStatus.INVALID_STONE, Optional.empty());
         }
         if (itemDefinition == null) {
             return new ReforgeResult(ReforgeStatus.INVALID_EQUIPMENT, Optional.empty());
         }
-        var reforge = findReforge(stoneRule.reforgeId()).orElse(null);
+        var reforge = equipmentSnapshot.reforges().get(stoneRule.reforgeId());
         if (reforge == null) {
             return new ReforgeResult(ReforgeStatus.INVALID_STONE, Optional.empty());
         }
