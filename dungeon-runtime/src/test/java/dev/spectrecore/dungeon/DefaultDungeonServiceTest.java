@@ -72,6 +72,48 @@ class DefaultDungeonServiceTest {
     }
 
     @Test
+    void restoresProgressRemainingTimeAndProcessedEventIds() {
+        AtomicLong firstClock = new AtomicLong();
+        DefaultDungeonService original = new DefaultDungeonService(firstClock::get);
+        PartySnapshot party = party(3);
+        var started = original.start(dungeon(), party);
+        var runId = started.run().orElseThrow().id();
+        TransactionId eventId = TransactionId.create();
+        original.recordProgress(runId,
+                NamespacedId.parse("spectre:event.mob_killed"),
+                NamespacedId.parse("demo:crypt_guard"), 1, eventId);
+        firstClock.addAndGet(Duration.ofMinutes(1).toNanos());
+        List<PersistedDungeonRun> saved = original.persistedActiveRuns();
+
+        AtomicLong restoredClock = new AtomicLong(5_000);
+        DefaultDungeonService restored = new DefaultDungeonService(restoredClock::get);
+        int count = restored.restoreActiveRuns(saved, id ->
+                id.equals(dungeon().id()) ? java.util.Optional.of(dungeon()) : java.util.Optional.empty());
+
+        assertEquals(1, count);
+        var recovered = restored.activeRunForParty(party.id()).orElseThrow();
+        assertEquals(1L, recovered.objectiveProgress().get(NamespacedId.parse("demo:guards")));
+        assertEquals(Duration.ofMinutes(9), recovered.remaining());
+        assertEquals(DungeonOperationStatus.DUPLICATE_EVENT,
+                restored.recordProgress(runId,
+                        NamespacedId.parse("spectre:event.mob_killed"),
+                        NamespacedId.parse("demo:crypt_guard"), 1, eventId).status());
+    }
+
+    @Test
+    void discardsRunsWhenTheirDungeonDefinitionIsMissingOrIncompatible() {
+        DefaultDungeonService original = new DefaultDungeonService();
+        var started = original.start(dungeon(), party(2));
+        List<PersistedDungeonRun> saved = original.persistedActiveRuns();
+
+        DefaultDungeonService restored = new DefaultDungeonService();
+        int count = restored.restoreActiveRuns(saved, ignored -> java.util.Optional.empty());
+
+        assertEquals(0, count);
+        assertTrue(restored.activeRunForParty(started.run().orElseThrow().partyId()).isEmpty());
+    }
+
+    @Test
     void expiresRunsAndReleasesPartyCapacity() {
         AtomicLong clock = new AtomicLong();
         DefaultDungeonService service = new DefaultDungeonService(clock::get);
