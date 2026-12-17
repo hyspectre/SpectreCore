@@ -2,6 +2,7 @@ package dev.spectrecore.production;
 
 import dev.spectrecore.api.id.NamespacedId;
 import dev.spectrecore.api.item.ItemCatalog;
+import dev.spectrecore.api.item.ItemCatalogSnapshot;
 import dev.spectrecore.api.production.CraftingPlan;
 import dev.spectrecore.api.production.CraftingPlanStatus;
 import dev.spectrecore.api.production.CraftingService;
@@ -48,7 +49,8 @@ public final class ProductionRuntimeService implements RecipeCatalog {
             return new RecipeReloadResult(false, previous,
                     List.of("Recipe catalog cannot move backwards or reload the same generation"));
         }
-        if (items.snapshot().generation() != content.generation()) {
+        ItemCatalogSnapshot itemSnapshot = items.snapshot();
+        if (itemSnapshot.generation() != content.generation()) {
             return new RecipeReloadResult(false, previous,
                     List.of("Recipe definitions require the matching item catalog generation"));
         }
@@ -61,13 +63,13 @@ public final class ProductionRuntimeService implements RecipeCatalog {
                     .forEach(document -> {
                         RecipeDefinition recipe = parser.parse(document);
                         recipe.ingredients().forEach(ingredient -> {
-                            if (items.find(ingredient.itemId()).isEmpty()) {
+                            if (!itemSnapshot.definitions().containsKey(ingredient.itemId())) {
                                 throw new ContentPackException("Recipe " + recipe.id()
                                         + " references unknown ingredient " + ingredient.itemId());
                             }
                         });
                         recipe.outputs().forEach(output -> {
-                            if (items.find(output.itemId()).isEmpty()) {
+                            if (!itemSnapshot.definitions().containsKey(output.itemId())) {
                                 throw new ContentPackException("Recipe " + recipe.id()
                                         + " references unknown output " + output.itemId());
                             }
@@ -91,15 +93,19 @@ public final class ProductionRuntimeService implements RecipeCatalog {
     }
 
     public CraftingPlan plan(NamespacedId recipeId, InventorySnapshot inventory, int crafts) {
-        if (items.snapshot().generation() != current.get().generation()) {
+        RecipeCatalogSnapshot recipeSnapshot = current.get();
+        ItemCatalogSnapshot itemSnapshot = items.snapshot();
+        if (itemSnapshot.generation() != recipeSnapshot.generation()) {
             return new CraftingPlan(CraftingPlanStatus.INVALID_RECIPE, crafts,
                     java.util.Optional.empty(), "Item and recipe catalogs are on different generations.");
         }
-        RecipeDefinition recipe = find(recipeId).orElse(null);
+        RecipeDefinition recipe = recipeSnapshot.recipes().get(recipeId);
         if (recipe == null) {
             return new CraftingPlan(CraftingPlanStatus.INVALID_RECIPE, crafts,
                     java.util.Optional.empty(), "Unknown recipe: " + recipeId);
         }
-        return crafting.plan(recipe, inventory, crafts, items);
+        // Keep the plan bound to the exact item generation validated above.
+        ItemCatalog generationItems = () -> itemSnapshot;
+        return crafting.plan(recipe, inventory, crafts, generationItems);
     }
 }
