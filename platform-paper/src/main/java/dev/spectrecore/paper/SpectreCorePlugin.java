@@ -1254,7 +1254,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
 
     private boolean dungeonReadyForMutation() {
         return dungeonRecoveryComplete.get() && dungeonPersistenceHealthy.get()
-                && !dungeonPersistencePending.get();
+                && !dungeonPersistencePending.get() && !partyPersistencePending.get();
     }
 
     private java.util.concurrent.CompletionStage<Void> persistDungeonMutation(
@@ -1294,7 +1294,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
         }
         if (parties == null || dungeonRuntime == null || dungeonRuns == null
                 || !dungeonRecoveryComplete.get() || !dungeonPersistenceHealthy.get()
-                || dungeonPersistencePending.get()) {
+                || dungeonPersistencePending.get() || partyPersistencePending.get()) {
             sender.sendMessage("Dungeon services are recovering or storage is unavailable.");
             return;
         }
