@@ -330,7 +330,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new PlayerProfileListener(profileManager), this);
         getServer().getPluginManager().registerEvents(
-                new DungeonProgressListener(parties, dungeonRuns), this);
+                new DungeonProgressListener(parties, dungeonRuns, dungeonRuntime), this);
         getServer().getPluginManager().registerEvents(
                 new QuestProgressListener(adventureRuntime, questService, failure ->
                         getLogger().severe("Quest progress failed: " + failure.getMessage())), this);

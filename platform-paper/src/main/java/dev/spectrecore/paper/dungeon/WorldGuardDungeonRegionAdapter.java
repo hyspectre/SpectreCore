@@ -19,16 +19,18 @@ public final class WorldGuardDungeonRegionAdapter {
     public static boolean contains(Player player, DungeonRegionDefinition definition) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(definition, "definition");
-        World world = player.getWorld();
-        if (!world.getName().equals(definition.worldName())) {
+        return contains(player.getLocation(), definition);
+    }
+
+    public static boolean contains(Location location, DungeonRegionDefinition definition) {
+        Objects.requireNonNull(location, "location");
+        Objects.requireNonNull(definition, "definition");
+        World world = location.getWorld();
+        if (world == null || !world.getName().equals(definition.worldName())) {
             return false;
         }
         ProtectedRegion region = findRegion(world, definition.regionId());
-        if (region == null) {
-            return false;
-        }
-        Location location = player.getLocation();
-        return region.contains(BlockVector3.at(
+        return region != null && region.contains(BlockVector3.at(
                 location.getBlockX(), location.getBlockY(), location.getBlockZ()));
     }
 
