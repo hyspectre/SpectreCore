@@ -1,6 +1,6 @@
 id: demo:crypt
 type: spectre:dungeon
-schema-version: 1
+schema-version: 2
 minimum-party-size: 2
 maximum-party-size: 5
 maximum-duration-seconds: 1800

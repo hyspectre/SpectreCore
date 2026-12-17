@@ -27,8 +27,8 @@ public final class DungeonDefinitionParser {
         if (!DUNGEON_TYPE.equals(definition.type())) {
             throw new ContentPackException("Not a dungeon definition: " + definition.id());
         }
-        if (definition.schemaVersion() != 1) {
-            throw new ContentPackException("Unsupported dungeon schema version: " + definition.schemaVersion());
+        if (definition.schemaVersion() != 2) {
+            throw new ContentPackException("Unsupported dungeon schema version (expected 2): " + definition.schemaVersion());
         }
         LoaderOptions options = new LoaderOptions();
         options.setAllowDuplicateKeys(false);

@@ -13,7 +13,7 @@ class DungeonDefinitionParserTest {
     void parsesMultipleDungeonStages() {
         ContentDefinition definition = new ContentDefinition(
                 NamespacedId.parse("demo:crypt"), NamespacedId.parse("spectre:dungeon"),
-                NamespacedId.parse("demo:pack"), 1, """
+                NamespacedId.parse("demo:pack"), 2, """
                 id: demo:crypt
                 type: spectre:dungeon
                 minimum-party-size: 2
@@ -50,7 +50,7 @@ class DungeonDefinitionParserTest {
     void rejectsUnknownDungeonFields() {
         ContentDefinition definition = new ContentDefinition(
                 NamespacedId.parse("demo:bad"), NamespacedId.parse("spectre:dungeon"),
-                NamespacedId.parse("demo:pack"), 1, """
+                NamespacedId.parse("demo:pack"), 2, """
                 id: demo:bad
                 type: spectre:dungeon
                 stages:
