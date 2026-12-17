@@ -29,7 +29,7 @@ import java.util.concurrent.CompletionStage;
 /** Bounded versioned storage codec for active dungeon runs and idempotency history. */
 public final class DungeonStatePersistence {
     private static final int MAGIC = 0x53434452;
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
     private static final int MAX_RUNS = 1_000;
     private static final int MAX_EVENTS_PER_RUN = 10_000;
     private static final int MAX_PAYLOAD_BYTES = 32 * 1024 * 1024;
@@ -96,6 +96,7 @@ public final class DungeonStatePersistence {
                     output.writeInt(run.status().ordinal());
                     output.writeLong(run.revision());
                     output.writeLong(run.remaining().toNanos());
+                    output.writeLong(saved.expiresAtEpochMillis());
                     output.writeInt(saved.processedEvents().size());
                     for (TransactionId eventId : saved.processedEvents()) {
                         writeUuid(output, eventId.value());
@@ -151,8 +152,10 @@ public final class DungeonStatePersistence {
                 }
                 long revision = input.readLong();
                 long remainingNanos = input.readLong();
-                if (remainingNanos < 0 || remainingNanos > Duration.ofHours(24).toNanos()) {
-                    throw new IllegalArgumentException("Invalid persisted dungeon duration");
+                long expiresAtEpochMillis = input.readLong();
+                if (remainingNanos < 0 || remainingNanos > Duration.ofHours(24).toNanos()
+                        || expiresAtEpochMillis < 0) {
+                    throw new IllegalArgumentException("Invalid persisted dungeon duration or expiry");
                 }
                 int eventCount = boundedCount(input.readInt(), 0, MAX_EVENTS_PER_RUN, "event");
                 List<TransactionId> events = new ArrayList<>(eventCount);
@@ -162,7 +165,7 @@ public final class DungeonStatePersistence {
                 DungeonRunSnapshot snapshot = new DungeonRunSnapshot(
                         id, dungeonId, partyId, members, stageIndex, progress,
                         DungeonRunStatus.values()[statusOrdinal], revision, Duration.ofNanos(remainingNanos));
-                runs.add(new PersistedDungeonRun(snapshot, events));
+                runs.add(new PersistedDungeonRun(snapshot, events, expiresAtEpochMillis));
             }
             if (input.available() != 0) {
                 throw new IllegalArgumentException("Trailing data in dungeon persistence payload");

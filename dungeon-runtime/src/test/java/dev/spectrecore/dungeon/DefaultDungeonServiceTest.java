@@ -101,6 +101,20 @@ class DefaultDungeonServiceTest {
     }
 
     @Test
+    void expiresPersistedRunsAcrossServerDowntime() {
+        DefaultDungeonService original = new DefaultDungeonService();
+        var started = original.start(dungeon(), party(2));
+        var saved = original.persistedActiveRuns().getFirst();
+        var expired = new PersistedDungeonRun(saved.snapshot(), saved.processedEvents(),
+                System.currentTimeMillis() - 1);
+
+        DefaultDungeonService restored = new DefaultDungeonService();
+        assertEquals(0, restored.restoreActiveRuns(List.of(expired),
+                id -> id.equals(dungeon().id()) ? java.util.Optional.of(dungeon()) : java.util.Optional.empty()));
+        assertTrue(restored.activeRunForParty(started.run().orElseThrow().partyId()).isEmpty());
+    }
+
+    @Test
     void discardsRunsWhenTheirDungeonDefinitionIsMissingOrIncompatible() {
         DefaultDungeonService original = new DefaultDungeonService();
         var started = original.start(dungeon(), party(2));
