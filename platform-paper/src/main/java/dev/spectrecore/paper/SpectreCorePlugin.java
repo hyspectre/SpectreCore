@@ -547,7 +547,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
                                             return;
                                         }
                                         try {
-                                            int restored = dungeonRuns.restoreActiveRuns(savedRuns,
+                                            List<PersistedDungeonRun> partyCompatibleRuns = savedRuns.stream()
+                                                    .filter(this::matchesPersistedDungeonParty).toList();
+                                            int restored = dungeonRuns.restoreActiveRuns(partyCompatibleRuns,
                                                     id -> dungeonRuntime.find(id));
                                             DungeonStatePersistence.save(storage, dungeonRuns.persistedActiveRuns())
                                                     .whenComplete((ignored, pruneFailure) -> {
@@ -895,8 +897,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     return;
                 }
                 try {
-                    var before = service.snapshots();
-                    var result = service.accept(playerId, new PartyId(UUID.fromString(args[2])));
+                    PartyId targetPartyId = new PartyId(UUID.fromString(args[2]));
+                    if (dungeonRuns != null && dungeonRuns.activeRunForParty(targetPartyId).isPresent()) {
+                        sender.sendMessage("You cannot join a party while it has an active dungeon run.");
+                        return;
+                    }
+                    var before = service.backupState();
+                    var result = service.accept(playerId, targetPartyId);
                     if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
                         sender.sendMessage("Could not join party: " + result.status());
                         return;
@@ -907,7 +914,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 }
             }
             case "leave" -> {
-                var before = service.snapshots();
+                var currentParty = service.partyOf(playerId);
+                if (currentParty.isPresent() && dungeonRuns != null
+                        && dungeonRuns.activeRunForParty(currentParty.orElseThrow().id()).isPresent()) {
+                    sender.sendMessage("You cannot leave a party during an active dungeon run.");
+                    return;
+                }
+                var before = service.backupState();
                 var result = service.leave(playerId);
                 if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
                     sender.sendMessage("Could not leave party: " + result.status());
@@ -916,7 +929,13 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 persistPartyMutation(service, before, sender, "You left the party.");
             }
             case "disband" -> {
-                var before = service.snapshots();
+                var currentParty = service.partyOf(playerId);
+                if (currentParty.isPresent() && dungeonRuns != null
+                        && dungeonRuns.activeRunForParty(currentParty.orElseThrow().id()).isPresent()) {
+                    sender.sendMessage("You cannot disband a party during an active dungeon run.");
+                    return;
+                }
+                var before = service.backupState();
                 var result = service.disband(playerId);
                 if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
                     sender.sendMessage("Could not disband party: " + result.status());
@@ -944,7 +963,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 : PartyStatePersistence.save(storage, service);
         save.whenComplete((ignored, failure) -> {
             if (failure != null) {
-                service.restore(before);
+                service.restoreState(before);
             }
             partyPersistencePending.set(false);
             scheduleMessage(() -> sender.sendMessage(failure == null
@@ -1253,6 +1272,22 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return;
         }
         sender.sendMessage("Usage: /spectrecore quest <list|show <quest-id>>");
+    }
+
+    private boolean matchesPersistedDungeonParty(PersistedDungeonRun saved) {
+        if (parties == null) {
+            return false;
+        }
+        var run = saved.snapshot();
+        var party = parties.partyOf(run.members().getFirst());
+        if (party.isEmpty()) {
+            return false;
+        }
+        var snapshot = party.orElseThrow();
+        return snapshot.id().equals(run.partyId())
+                && snapshot.members().equals(run.members())
+                && run.members().stream().allMatch(member ->
+                        parties.partyOf(member).map(candidate -> candidate.id().equals(run.partyId())).orElse(false));
     }
 
     private boolean dungeonReadyForMutation() {
