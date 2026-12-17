@@ -129,10 +129,24 @@ public final class PaperResourceListener implements Listener {
             return;
         }
         NamespacedId target = NamespacedId.parse(event.getEntityType().getKey().toString());
+        if (!resources.hasTarget(ResourceKind.HUNTING, target)) {
+            return;
+        }
+
+        // A configured hunting resource owns this entity's drops. Suppress vanilla
+        // loot and XP before delivering the configured rewards to prevent duplication
+        // and bypassing the resource table through ordinary mob drops.
+        event.getDrops().clear();
+        event.setDroppedExp(0);
         var result = resources.gatherForTarget(
                 new PlayerId(killer.getUniqueId()), ResourceKind.HUNTING, target, heldTool(killer));
         if (result.status() == ResourceActionStatus.SUCCESS) {
             deliver(killer, result.rewards());
+        } else if (result.status() == ResourceActionStatus.COOLDOWN) {
+            killer.sendMessage("Hunting resource recovering: "
+                    + result.remainingCooldown().toSeconds() + "s remaining.");
+        } else if (result.status() == ResourceActionStatus.INVALID_TOOL) {
+            killer.sendMessage("You need a suitable hunting tool.");
         }
     }
 
