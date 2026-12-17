@@ -245,7 +245,8 @@ public final class DefaultPartyService implements PartyService {
             Map<PartyId, Invite> targetInvites =
                     invitesByTarget.computeIfAbsent(saved.target(), ignored -> new LinkedHashMap<>());
             Set<PlayerId> targets = inviteTargets.computeIfAbsent(saved.partyId(), ignored -> new HashSet<>());
-            if (targetInvites.size() >= MAX_INVITES_PER_PLAYER
+            if ((!targetInvites.containsKey(saved.partyId())
+                        && targetInvites.size() >= MAX_INVITES_PER_PLAYER)
                     || (!targetInvites.containsKey(saved.partyId()) && targets.size() >= MAX_INVITES_PER_PARTY)) {
                 continue;
             }
