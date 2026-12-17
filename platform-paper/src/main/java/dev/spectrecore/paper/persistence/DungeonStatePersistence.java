@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /** Bounded versioned storage codec for active dungeon runs and idempotency history. */
@@ -57,14 +58,10 @@ public final class DungeonStatePersistence {
     public static CompletionStage<Void> save(
             StorageProvider storage, List<PersistedDungeonRun> activeRuns) {
         Objects.requireNonNull(storage, "storage");
-        final byte[] payload;
-        try {
-            payload = encode(activeRuns);
-        } catch (RuntimeException failure) {
-            return java.util.concurrent.CompletableFuture.failedFuture(failure);
-        }
-        return storage.writeBatch(List.of(
-                new StorageMutation.Upsert(KEY, new StorageValue(SCHEMA_VERSION, payload))));
+        List<PersistedDungeonRun> snapshot = List.copyOf(activeRuns);
+        return CompletableFuture.supplyAsync(() -> encode(snapshot))
+                .thenCompose(payload -> storage.writeBatch(List.of(
+                        new StorageMutation.Upsert(KEY, new StorageValue(SCHEMA_VERSION, payload)))));
     }
 
     static byte[] encode(List<PersistedDungeonRun> runs) {
