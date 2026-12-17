@@ -54,9 +54,14 @@ public final class DungeonDefinitionParser {
                     + definition.id());
         }
         validateFields(regionFields, Set.of("world", "id"), "dungeon region");
-        DungeonRegionDefinition region = new DungeonRegionDefinition(
-                boundedText(regionFields.get("world"), "region world"),
-                boundedText(regionFields.get("id"), "WorldGuard region ID"));
+        DungeonRegionDefinition region;
+        try {
+            region = new DungeonRegionDefinition(
+                    boundedText(regionFields.get("world"), "region world"),
+                    boundedText(regionFields.get("id"), "WorldGuard region ID"));
+        } catch (IllegalArgumentException failure) {
+            throw new ContentPackException("Invalid WorldGuard dungeon region: " + definition.id(), failure);
+        }
         Object stagesValue = fields.get("stages");
         if (!(stagesValue instanceof List<?> stageEntries)
                 || stageEntries.isEmpty() || stageEntries.size() > 32) {

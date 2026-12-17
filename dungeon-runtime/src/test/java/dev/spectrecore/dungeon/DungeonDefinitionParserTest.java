@@ -19,9 +19,9 @@ class DungeonDefinitionParserTest {
                 minimum-party-size: 2
                 maximum-party-size: 5
                 maximum-duration-seconds: 1800
-region:
-  world: world
-  id: demo_crypt
+                region:
+                  world: world
+                  id: demo_crypt
                 stages:
                   - id: demo:entry
                     objectives:
@@ -42,6 +42,8 @@ region:
         assertEquals(2, dungeon.stages().size());
         assertEquals(5, dungeon.maximumPartySize());
         assertEquals(1800, dungeon.maximumDuration().toSeconds());
+        assertEquals("world", dungeon.region().worldName());
+        assertEquals("demo_crypt", dungeon.region().regionId());
     }
 
     @Test
