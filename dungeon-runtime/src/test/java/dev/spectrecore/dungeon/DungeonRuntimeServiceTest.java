@@ -56,9 +56,12 @@ class DungeonRuntimeServiceTest {
         DungeonRuntimeService service = new DungeonRuntimeService(new DungeonDefinitionParser(), unused);
         ContentDefinition dungeon = new ContentDefinition(
                 NamespacedId.parse("demo:crypt"), NamespacedId.parse("spectre:dungeon"),
-                NamespacedId.parse("demo:pack"), 1, """
+                NamespacedId.parse("demo:pack"), 2, """
                 id: demo:crypt
                 type: spectre:dungeon
+                region:
+                  world: world
+                  id: demo_crypt
                 stages:
                   - id: demo:entry
                     objectives:
