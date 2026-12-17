@@ -47,6 +47,8 @@ import dev.spectrecore.paper.resource.PaperResourceListener;
 import dev.spectrecore.paper.production.PaperCraftingAdapter;
 import dev.spectrecore.paper.player.PlayerProfileManager;
 import dev.spectrecore.paper.persistence.PartyStatePersistence;
+import dev.spectrecore.paper.persistence.DungeonStatePersistence;
+import dev.spectrecore.dungeon.PersistedDungeonRun;
 import dev.spectrecore.paper.player.PlayerProfileListener;
 import dev.spectrecore.progression.ProgressionDefinitionParser;
 import dev.spectrecore.progression.ProgressionRuntimeService;
@@ -120,7 +122,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private ProgressionRuntimeService progressionRuntime;
     private QuestService questService;
     private AdventureRuntimeService adventureRuntime;
-    private DungeonService dungeonRuns;
+    private DefaultDungeonService dungeonRuns;
     private DungeonRuntimeService dungeonRuntime;
     private ActivityService activityService;
     private ActivityRuntimeService activityRuntime;
@@ -137,6 +139,9 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private DefaultEventBus events;
     private DefaultPartyService parties;
     private final AtomicBoolean partyPersistencePending = new AtomicBoolean();
+    private final AtomicBoolean dungeonRecoveryStarted = new AtomicBoolean();
+    private final AtomicBoolean dungeonRecoveryComplete = new AtomicBoolean();
+    private final AtomicBoolean dungeonPersistenceHealthy = new AtomicBoolean();
     private volatile SqliteStorageProvider storage;
 
     private record ReloadBundle(
@@ -351,7 +356,8 @@ public final class SpectreCorePlugin extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new PlayerProfileListener(profileManager), this);
         getServer().getPluginManager().registerEvents(
-                new DungeonProgressListener(parties, dungeonRuns, dungeonRuntime), this);
+                new DungeonProgressListener(parties, dungeonRuns, dungeonRuntime,
+                        dungeonRecoveryComplete::get, this::persistDungeonMutation), this);
         getServer().getPluginManager().registerEvents(
                 new QuestProgressListener(adventureRuntime, questService, failure ->
                         getLogger().severe("Quest progress failed: " + failure.getMessage())), this);
@@ -523,11 +529,50 @@ public final class SpectreCorePlugin extends JavaPlugin {
                                 NamespacedId.parse("spectre:dungeon.runtime"), CapabilityStatus.DEGRADED);
                     } else {
                         capabilityRegistry.setStatus(
-                                NamespacedId.parse("spectre:dungeon.runtime"),
-                                dungeonResult.successful() ? CapabilityStatus.AVAILABLE : CapabilityStatus.DEGRADED);
+                                NamespacedId.parse("spectre:dungeon.runtime"), CapabilityStatus.DEGRADED);
                         if (!dungeonResult.successful()) {
                             dungeonResult.errors().forEach(error ->
                                     getLogger().warning("Dungeon engine: " + error));
+                        } else if (dungeonRecoveryStarted.compareAndSet(false, true)) {
+                            DungeonStatePersistence.load(storage).whenComplete((savedRuns, recoveryFailure) -> {
+                                if (recoveryFailure != null) {
+                                    getLogger().severe("Dungeon recovery failed; dungeon operations remain disabled: "
+                                            + recoveryFailure.getMessage());
+                                    return;
+                                }
+                                try {
+                                    getServer().getScheduler().runTask(this, () -> {
+                                        if (shuttingDown.get()) {
+                                            return;
+                                        }
+                                        try {
+                                            int restored = dungeonRuns.restoreActiveRuns(savedRuns,
+                                                    id -> dungeonRuntime.find(id));
+                                            DungeonStatePersistence.save(storage, dungeonRuns.persistedActiveRuns())
+                                                    .whenComplete((ignored, pruneFailure) -> {
+                                                        if (pruneFailure != null) {
+                                                            getLogger().severe("Could not commit recovered dungeon state: "
+                                                                    + pruneFailure.getMessage());
+                                                            return;
+                                                        }
+                                                        dungeonPersistenceHealthy.set(true);
+                                                        dungeonRecoveryComplete.set(true);
+                                                        capabilityRegistry.setStatus(
+                                                                NamespacedId.parse("spectre:dungeon.runtime"),
+                                                                CapabilityStatus.AVAILABLE);
+                                                        getLogger().info("Recovered " + restored
+                                                                + " active dungeon runs.");
+                                                    });
+                                        } catch (RuntimeException invalidState) {
+                                            getLogger().severe("Dungeon recovery rejected persisted state: "
+                                                    + invalidState.getMessage());
+                                        }
+                                    });
+                                } catch (RuntimeException schedulingFailure) {
+                                    getLogger().severe("Could not schedule dungeon recovery: "
+                                            + schedulingFailure.getMessage());
+                                }
+                            });
                         }
                     }
                     int dungeonCount = dungeonRuntime.snapshot().dungeons().size();
@@ -1206,13 +1251,38 @@ public final class SpectreCorePlugin extends JavaPlugin {
         sender.sendMessage("Usage: /spectrecore quest <list|show <quest-id>>");
     }
 
+    private java.util.concurrent.CompletionStage<Void> persistDungeonMutation(
+            List<PersistedDungeonRun> before) {
+        DefaultDungeonService service = dungeonRuns;
+        if (service == null || storage == null) {
+            return CompletableFuture.failedFuture(new IllegalStateException("Dungeon storage is unavailable"));
+        }
+        return DungeonStatePersistence.save(storage, service.persistedActiveRuns()).whenComplete((ignored, failure) -> {
+            if (failure != null) {
+                try {
+                    service.restoreActiveRuns(before, id -> dungeonRuntime == null
+                            ? java.util.Optional.empty() : dungeonRuntime.find(id));
+                } catch (RuntimeException rollbackFailure) {
+                    failure.addSuppressed(rollbackFailure);
+                }
+                dungeonPersistenceHealthy.set(false);
+                if (capabilities != null) {
+                    capabilities.setStatus(NamespacedId.parse("spectre:dungeon.runtime"), CapabilityStatus.DEGRADED);
+                }
+                getLogger().severe("Dungeon persistence failed; further dungeon operations are disabled: "
+                        + failure.getMessage());
+            }
+        });
+    }
+
     private void dungeonCommand(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("This command can only be used by a player.");
             return;
         }
-        if (parties == null || dungeonRuntime == null || dungeonRuns == null) {
-            sender.sendMessage("The dungeon service is not ready.");
+        if (parties == null || dungeonRuntime == null || dungeonRuns == null
+                || !dungeonRecoveryComplete.get() || !dungeonPersistenceHealthy.get()) {
+            sender.sendMessage("Dungeon services are recovering or storage is unavailable.");
             return;
         }
         var party = parties.partyOf(new PlayerId(player.getUniqueId()));
@@ -1250,12 +1320,16 @@ public final class SpectreCorePlugin extends JavaPlugin {
                             return;
                         }
                     }
+                    List<PersistedDungeonRun> before = dungeonRuns.persistedActiveRuns();
                     var result = dungeonRuntime.start(dungeonId, party.orElseThrow());
-                    if (result.status() == dev.spectrecore.api.dungeon.DungeonOperationStatus.SUCCESS) {
-                        sender.sendMessage("Dungeon run started: " + result.run().orElseThrow().id().value());
-                    } else {
+                    if (result.status() != dev.spectrecore.api.dungeon.DungeonOperationStatus.SUCCESS) {
                         sender.sendMessage("Could not start dungeon: " + result.status());
+                        return;
                     }
+                    persistDungeonMutation(before).whenComplete((ignored, saveFailure) -> scheduleMessage(() ->
+                            sender.sendMessage(saveFailure == null
+                                    ? "Dungeon run started: " + result.run().orElseThrow().id().value()
+                                    : "Dungeon start rolled back because storage failed.")));
                 } catch (IllegalArgumentException failure) {
                     sender.sendMessage("Invalid dungeon ID.");
                 }
@@ -1279,8 +1353,16 @@ public final class SpectreCorePlugin extends JavaPlugin {
                     sender.sendMessage("Your party has no active dungeon run.");
                     return;
                 }
+                List<PersistedDungeonRun> before = dungeonRuns.persistedActiveRuns();
                 var result = dungeonRuns.extract(run.orElseThrow().id());
-                sender.sendMessage("Dungeon extraction: " + result.status());
+                if (result.status() != dev.spectrecore.api.dungeon.DungeonOperationStatus.SUCCESS) {
+                    sender.sendMessage("Dungeon extraction: " + result.status());
+                    return;
+                }
+                persistDungeonMutation(before).whenComplete((ignored, saveFailure) -> scheduleMessage(() ->
+                        sender.sendMessage(saveFailure == null
+                                ? "Dungeon extraction: SUCCESS"
+                                : "Dungeon extraction rolled back because storage failed.")));
             }
             default -> sender.sendMessage(
                     "Usage: /spectrecore dungeon <start <dungeon-id>|status|extract>");
