@@ -205,10 +205,13 @@ Dungeon:
 ```yaml
 id: demo:crypt
 type: spectre:dungeon
-schema-version: 1
+schema-version: 2
 minimum-party-size: 2
 maximum-party-size: 5
 maximum-duration-seconds: 1800
+region:
+  world: world
+  id: demo_crypt
 stages:
   - id: demo:entry
     objectives:
@@ -224,7 +227,7 @@ stages:
         required: 1
 ```
 
-Dungeon runs snapshot party membership, enforce party-size and active-run limits, advance through stages, reject duplicate event IDs and expire using monotonic time. The Paper adapter currently translates player mob kills and right-click block interactions into objective events. Run state is in-memory; world instancing, room generation, encounter spawning, reward settlement and extraction teleport providers are not wired yet.
+Dungeon definitions use schema version 2 and must reference an existing WorldGuard region by world name and region ID. WorldGuard is a required plugin dependency. A run can start only when every party member is online and physically inside the configured region; mob kills and block interactions count only when the event location is inside that same region. Dungeon runs snapshot party membership, enforce party-size and active-run limits, advance through stages, reject duplicate event IDs and expire using monotonic time. Run state is in-memory; encounter spawning, reward settlement and extraction teleport providers are not wired yet.
 
 Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
 
