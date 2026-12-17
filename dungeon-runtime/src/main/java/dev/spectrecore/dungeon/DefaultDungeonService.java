@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongSupplier;
+import java.util.function.Function;
 
 /** Bounded in-memory dungeon run state machine; world instances remain a platform provider concern. */
 public final class DefaultDungeonService implements DungeonService {
@@ -45,10 +46,16 @@ public final class DefaultDungeonService implements DungeonService {
 
         private MutableRun(
                 DungeonRunId id, DungeonDefinition definition, PartySnapshot party, long deadlineNanos) {
+            this(id, definition, party.id(), party.members(), deadlineNanos);
+        }
+
+        private MutableRun(
+                DungeonRunId id, DungeonDefinition definition, PartyId partyId,
+                List<dev.spectrecore.api.id.PlayerId> members, long deadlineNanos) {
             this.id = id;
             this.definition = definition;
-            this.partyId = party.id();
-            this.members = party.members();
+            this.partyId = partyId;
+            this.members = List.copyOf(members);
             this.deadlineNanos = deadlineNanos;
             this.progress = emptyProgress(definition.stages().getFirst());
         }
@@ -65,6 +72,85 @@ public final class DefaultDungeonService implements DungeonService {
 
     public DefaultDungeonService() {
         this(System::nanoTime);
+    }
+
+    /** Captures active runs and their event IDs for durable recovery. */
+    public synchronized List<PersistedDungeonRun> persistedActiveRuns() {
+        long now = nanoTime.getAsLong();
+        List<PersistedDungeonRun> result = new ArrayList<>();
+        for (MutableRun run : runs.values()) {
+            expireIfNeeded(run, now);
+            if (run.status == DungeonRunStatus.ACTIVE) {
+                result.add(new PersistedDungeonRun(
+                        snapshot(run, now), run.processedEvents.stream().sorted().toList()));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    /**
+     * Atomically restores compatible active runs. Runs whose definitions no longer match their saved
+     * stage/objective structure are discarded rather than resumed against different gameplay rules.
+     */
+    public synchronized int restoreActiveRuns(
+            List<PersistedDungeonRun> persisted,
+            Function<NamespacedId, Optional<DungeonDefinition>> definitions) {
+        Objects.requireNonNull(persisted, "persisted");
+        Objects.requireNonNull(definitions, "definitions");
+        if (persisted.size() > MAX_ACTIVE_RUNS) {
+            throw new IllegalArgumentException("Persisted active dungeon count exceeds supported limit");
+        }
+        Map<DungeonRunId, MutableRun> restoredRuns = new LinkedHashMap<>();
+        Map<PartyId, DungeonRunId> restoredParties = new HashMap<>();
+        long now = nanoTime.getAsLong();
+        for (PersistedDungeonRun saved : persisted) {
+            Objects.requireNonNull(saved, "persisted run");
+            DungeonRunSnapshot snapshot = saved.snapshot();
+            if (snapshot.status() != DungeonRunStatus.ACTIVE || snapshot.remaining().isZero()
+                    || snapshot.remaining().isNegative()) {
+                continue;
+            }
+            DungeonDefinition definition = definitions.apply(snapshot.dungeonId()).orElse(null);
+            if (definition == null || snapshot.stageIndex() >= definition.stages().size()
+                    || snapshot.members().size() < definition.minimumPartySize()
+                    || snapshot.members().size() > definition.maximumPartySize()) {
+                continue;
+            }
+            Set<NamespacedId> expectedObjectives = new HashSet<>();
+            definition.stages().get(snapshot.stageIndex()).objectives()
+                    .forEach(objective -> expectedObjectives.add(objective.id()));
+            if (!expectedObjectives.equals(snapshot.objectiveProgress().keySet())
+                    || saved.processedEvents().size() > MAX_PROCESSED_EVENTS_PER_RUN
+                    || restoredParties.containsKey(snapshot.partyId())) {
+                continue;
+            }
+            long remainingNanos;
+            try {
+                remainingNanos = snapshot.remaining().toNanos();
+            } catch (ArithmeticException overflow) {
+                continue;
+            }
+            if (remainingNanos <= 0 || remainingNanos > Duration.ofHours(24).toNanos()) {
+                continue;
+            }
+            MutableRun run = new MutableRun(
+                    snapshot.id(), definition, snapshot.partyId(), snapshot.members(), now + remainingNanos);
+            run.stageIndex = snapshot.stageIndex();
+            run.progress = new HashMap<>(snapshot.objectiveProgress());
+            run.revision = snapshot.revision();
+            run.processedEvents.addAll(saved.processedEvents());
+            if (run.processedEvents.size() != saved.processedEvents().size()
+                    || restoredRuns.putIfAbsent(run.id, run) != null) {
+                continue;
+            }
+            restoredParties.put(run.partyId, run.id);
+        }
+        runs.clear();
+        runs.putAll(restoredRuns);
+        activeByParty.clear();
+        activeByParty.putAll(restoredParties);
+        activeRunCount = restoredRuns.size();
+        return activeRunCount;
     }
 
     @Override
