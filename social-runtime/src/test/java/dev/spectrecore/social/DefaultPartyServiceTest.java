@@ -49,6 +49,22 @@ class DefaultPartyServiceTest {
     }
 
     @Test
+    void rollbackRestoresInvitationConsumedByFailedMembershipCommit() {
+        DefaultPartyService service = new DefaultPartyService(4);
+        PlayerId leader = new PlayerId(UUID.randomUUID());
+        PlayerId target = new PlayerId(UUID.randomUUID());
+        var party = service.create(leader).party().orElseThrow();
+        service.invite(leader, target);
+        var before = service.backupState();
+
+        service.accept(target, party.id());
+        service.restoreState(before);
+
+        assertEquals(1, service.invites(target).size());
+        assertTrue(service.partyOf(target).isEmpty());
+    }
+
+    @Test
     void restoresStablePartyIdentityLeadershipAndMembership() {
         DefaultPartyService original = new DefaultPartyService(4);
         PlayerId leader = new PlayerId(UUID.randomUUID());

@@ -210,6 +210,59 @@ public final class DefaultPartyService implements PartyService {
         return result(PartyOperationStatus.SUCCESS, null);
     }
 
+    /** Captures party membership and live invitations for exact in-process rollback. */
+    public synchronized PartyServiceState backupState() {
+        long now = nanoTime.getAsLong();
+        for (PlayerId target : List.copyOf(invitesByTarget.keySet())) {
+            expireInvites(target, now);
+        }
+        List<PartyInviteState> inviteStates = new ArrayList<>();
+        invitesByTarget.forEach((target, targetInvites) -> targetInvites.forEach((partyId, invite) -> {
+            long remaining = invite.expiresAtNanos() - now;
+            if (remaining > 0) {
+                inviteStates.add(new PartyInviteState(
+                        target, partyId, invite.inviter(), Duration.ofNanos(remaining)));
+            }
+        }));
+        inviteStates.sort((left, right) -> {
+            int targetOrder = left.target().compareTo(right.target());
+            return targetOrder != 0 ? targetOrder : left.partyId().compareTo(right.partyId());
+        });
+        return new PartyServiceState(snapshots(), inviteStates);
+    }
+
+    /** Restores an in-process rollback point, including unexpired invitations. */
+    public synchronized void restoreState(PartyServiceState state) {
+        Objects.requireNonNull(state, "state");
+        restore(state.parties());
+        long now = nanoTime.getAsLong();
+        for (PartyInviteState saved : state.invites()) {
+            MutableParty party = parties.get(saved.partyId());
+            if (party == null || membership.containsKey(saved.target())
+                    || !party.members.contains(saved.inviter())) {
+                continue;
+            }
+            Map<PartyId, Invite> targetInvites =
+                    invitesByTarget.computeIfAbsent(saved.target(), ignored -> new LinkedHashMap<>());
+            Set<PlayerId> targets = inviteTargets.computeIfAbsent(saved.partyId(), ignored -> new HashSet<>());
+            if (targetInvites.size() >= MAX_INVITES_PER_PLAYER
+                    || (!targetInvites.containsKey(saved.partyId()) && targets.size() >= MAX_INVITES_PER_PARTY)) {
+                continue;
+            }
+            long remaining;
+            try {
+                remaining = saved.remaining().toNanos();
+            } catch (ArithmeticException overflow) {
+                continue;
+            }
+            if (remaining <= 0 || remaining > INVITE_DURATION_NANOS) {
+                continue;
+            }
+            targetInvites.put(saved.partyId(), new Invite(saved.inviter(), now + remaining));
+            targets.add(saved.target());
+        }
+    }
+
     /** Returns a stable, deterministic snapshot of all parties for persistence. */
     public synchronized List<PartySnapshot> snapshots() {
         return parties.values().stream()

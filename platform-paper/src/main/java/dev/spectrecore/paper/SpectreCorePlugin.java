@@ -854,7 +854,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
         }
         switch (args[1].toLowerCase(java.util.Locale.ROOT)) {
             case "create" -> {
-                var before = service.snapshots();
+                var before = service.backupState();
                 var result = service.create(playerId);
                 if (result.status() != dev.spectrecore.api.social.PartyOperationStatus.SUCCESS) {
                     sender.sendMessage("Could not create party: " + result.status());
@@ -931,11 +931,11 @@ public final class SpectreCorePlugin extends JavaPlugin {
 
     private void persistPartyMutation(
             DefaultPartyService service,
-            List<dev.spectrecore.api.social.PartySnapshot> before,
+            dev.spectrecore.social.PartyServiceState before,
             CommandSender sender,
             String successMessage) {
         if (!partyPersistencePending.compareAndSet(false, true)) {
-            service.restore(before);
+            service.restoreState(before);
             sender.sendMessage("Party data is busy; the operation was cancelled.");
             return;
         }
