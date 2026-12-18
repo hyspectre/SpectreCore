@@ -118,7 +118,16 @@ public final class SqliteStorageProvider implements StorageProvider {
                 opened.close();
                 throw failure;
             }
-            verifyIntegrity(opened);
+            try {
+                verifyIntegrity(opened);
+            } catch (SQLException integrityFailure) {
+                try {
+                    opened.close();
+                } catch (SQLException closeFailure) {
+                    integrityFailure.addSuppressed(closeFailure);
+                }
+                throw integrityFailure;
+            }
             connection = opened;
             ready.complete(null);
         } catch (Exception failure) {
