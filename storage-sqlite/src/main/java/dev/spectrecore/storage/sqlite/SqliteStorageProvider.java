@@ -41,6 +41,7 @@ public final class SqliteStorageProvider implements StorageProvider {
     private final AtomicBoolean closed = new AtomicBoolean();
     private final CompletableFuture<Void> closeFuture = new CompletableFuture<>();
     private volatile Connection connection;
+    private volatile Path databaseFile;
 
     private SqliteStorageProvider(Path databaseFile, int queueCapacity) {
         ThreadFactory factory = task -> {
@@ -73,6 +74,7 @@ public final class SqliteStorageProvider implements StorageProvider {
         try {
             Class.forName("org.sqlite.JDBC");
             Path absolute = databaseFile.toAbsolutePath().normalize();
+            this.databaseFile = absolute;
             Path parent = absolute.getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
@@ -114,6 +116,40 @@ public final class SqliteStorageProvider implements StorageProvider {
             closed.set(true);
             executor.shutdown();
         }
+    }
+
+    /**
+     * Creates a consistent online snapshot using SQLite VACUUM INTO. The operation
+     * is serialized with reads and writes on the storage worker.
+     */
+    public CompletionStage<Path> backup(Path destination) {
+        Objects.requireNonNull(destination, "destination");
+        Path absolute = destination.toAbsolutePath().normalize();
+        return submit(() -> {
+            Path source = databaseFile;
+            if (source == null || source.equals(absolute)) {
+                throw new IllegalArgumentException("Backup destination must differ from the live database");
+            }
+            if (Files.exists(absolute)) {
+                throw new IllegalArgumentException("Backup destination already exists: " + absolute);
+            }
+            Path parent = absolute.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            String escapedPath = absolute.toString().replace("'", "''");
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("VACUUM INTO '" + escapedPath + "'");
+            } catch (Exception failure) {
+                try {
+                    Files.deleteIfExists(absolute);
+                } catch (Exception cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+                throw failure;
+            }
+            return absolute;
+        });
     }
 
     @Override
