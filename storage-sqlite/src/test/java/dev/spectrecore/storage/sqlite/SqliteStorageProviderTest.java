@@ -11,6 +11,7 @@ import dev.spectrecore.api.storage.StorageKey;
 import dev.spectrecore.api.storage.StorageMutation;
 import dev.spectrecore.api.storage.StorageValue;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,34 @@ import org.junit.jupiter.api.io.TempDir;
 class SqliteStorageProviderTest {
     @TempDir
     Path temporaryDirectory;
+
+    @Test
+    void createsConsistentOnlineBackupThatCanBeReopened() {
+        Path sourceFile = temporaryDirectory.resolve("live.db");
+        Path backupFile = temporaryDirectory.resolve("backups/snapshot.db");
+        SqliteStorageProvider source = SqliteStorageProvider.open(sourceFile, 64)
+                .toCompletableFuture().join();
+        StorageKey key = new StorageKey(NamespacedId.parse("spectre:test"), "backup-record");
+        StorageValue expected = new StorageValue(1, new byte[] {4, 8, 15, 16, 23, 42});
+        try {
+            source.writeBatch(List.of(new StorageMutation.Upsert(key, expected)))
+                    .toCompletableFuture().join();
+            assertEquals(backupFile.toAbsolutePath().normalize(),
+                    source.backup(backupFile).toCompletableFuture().join());
+            assertTrue(Files.isRegularFile(backupFile));
+        } finally {
+            source.closeAsync().toCompletableFuture().join();
+        }
+
+        SqliteStorageProvider restored = SqliteStorageProvider.open(backupFile, 64)
+                .toCompletableFuture().join();
+        try {
+            StorageValue actual = restored.read(key).toCompletableFuture().join().orElseThrow();
+            assertEquals(expected, actual);
+        } finally {
+            restored.closeAsync().toCompletableFuture().join();
+        }
+    }
 
     @Test
     void writesReadsAndDeletesVersionedPayloads() {
