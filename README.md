@@ -237,6 +237,7 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 
 - `/spectrecore status`: administrator diagnostics for runtime, storage, transactions, engines and catalogs.
 - `/spectrecore reload`: administrator command to reload content packs and rebuild typed catalogs.
+- `/spectrecore backup`: administrator command to create a consistent online SQLite snapshot in `plugins/SpectreCore/backups/`; existing files are never overwritten.
 - `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
 - `/spectrecore craft <recipe-id> [crafts]`: execute a configured recipe against the player's live storage inventory; ordinary non-SpectreCore items are preserved as opaque occupied slots.
 - `/spectrecore party create|invite|invites|accept|leave|disband`: player party lifecycle.
@@ -251,6 +252,7 @@ A complete starter pack is included at `examples/demo-rpg`; copy its directory i
 ## Implemented shared systems
 
 - SQLite-backed player profiles with optimistic revision checks.
+- Consistent online SQLite backups using `VACUUM INTO`, serialized with storage operations and published without replacing existing files.
 - Atomic multi-record storage compare-and-set.
 - Shared idempotent transaction ledger used by domain services.
 - Deterministic attribute aggregation with additive, base-multiplier and total-multiplier operations.
