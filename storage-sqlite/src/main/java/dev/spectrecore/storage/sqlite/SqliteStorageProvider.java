@@ -137,18 +137,21 @@ public final class SqliteStorageProvider implements StorageProvider {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            String escapedPath = absolute.toString().replace("'", "''");
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("VACUUM INTO '" + escapedPath + "'");
-            } catch (Exception failure) {
-                try {
-                    Files.deleteIfExists(absolute);
-                } catch (Exception cleanupFailure) {
-                    failure.addSuppressed(cleanupFailure);
+            Path temporaryDirectory = Files.createTempDirectory(parent, ".spectrecore-backup-");
+            Path temporaryFile = temporaryDirectory.resolve("snapshot.db");
+            try {
+                String escapedPath = temporaryFile.toString().replace("'", "''");
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("VACUUM INTO '" + escapedPath + "'");
                 }
-                throw failure;
+                // Publish only a complete snapshot. The non-replacing move also
+                // protects a destination created by another process after our check.
+                Files.move(temporaryFile, absolute);
+                return absolute;
+            } finally {
+                Files.deleteIfExists(temporaryFile);
+                Files.deleteIfExists(temporaryDirectory);
             }
-            return absolute;
         });
     }
 
