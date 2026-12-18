@@ -83,9 +83,13 @@ public final class PaperResourceListener implements Listener {
             }
             return;
         }
-        event.setDropItems(false);
-        event.setExpToDrop(0);
-        deliver(event.getPlayer(), result.rewards());
+        // Do not suppress vanilla drops until every configured reward has been
+        // converted successfully. If a content item becomes invalid at runtime,
+        // the player still receives the normal block drops instead of losing loot.
+        if (deliver(event.getPlayer(), result.rewards())) {
+            event.setDropItems(false);
+            event.setExpToDrop(0);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -107,11 +111,16 @@ public final class PaperResourceListener implements Listener {
                 || result.status() == ResourceActionStatus.INVALID_DEFINITION) {
             return;
         }
-        event.setCancelled(true);
-        caught.remove();
         if (result.status() == ResourceActionStatus.SUCCESS) {
-            deliver(event.getPlayer(), result.rewards());
-        } else if (result.status() == ResourceActionStatus.COOLDOWN) {
+            if (deliver(event.getPlayer(), result.rewards())) {
+                event.setCancelled(true);
+                caught.remove();
+            }
+        } else {
+            event.setCancelled(true);
+            caught.remove();
+        }
+        if (result.status() == ResourceActionStatus.COOLDOWN) {
             event.getPlayer().sendMessage("Fishing spot recovering: "
                     + result.remainingCooldown().toSeconds() + "s remaining.");
         } else if (result.status() == ResourceActionStatus.INVALID_TOOL) {
@@ -133,19 +142,25 @@ public final class PaperResourceListener implements Listener {
             return;
         }
 
-        // A configured hunting resource owns this entity's drops. Suppress vanilla
-        // loot and XP before delivering the configured rewards to prevent duplication
-        // and bypassing the resource table through ordinary mob drops.
-        event.getDrops().clear();
-        event.setDroppedExp(0);
         var result = resources.gatherForTarget(
                 new PlayerId(killer.getUniqueId()), ResourceKind.HUNTING, target, heldTool(killer));
         if (result.status() == ResourceActionStatus.SUCCESS) {
-            deliver(killer, result.rewards());
+            // Preserve vanilla loot if a configured reward cannot be materialized.
+            // Otherwise the custom table replaces vanilla drops and XP atomically
+            // from the player's perspective.
+            if (deliver(killer, result.rewards())) {
+                event.getDrops().clear();
+                event.setDroppedExp(0);
+            }
         } else if (result.status() == ResourceActionStatus.COOLDOWN) {
+            // Cooldowns must not be bypassed by collecting the entity's vanilla loot.
+            event.getDrops().clear();
+            event.setDroppedExp(0);
             killer.sendMessage("Hunting resource recovering: "
                     + result.remainingCooldown().toSeconds() + "s remaining.");
         } else if (result.status() == ResourceActionStatus.INVALID_TOOL) {
+            event.getDrops().clear();
+            event.setDroppedExp(0);
             killer.sendMessage("You need a suitable hunting tool.");
         }
     }
@@ -163,8 +178,10 @@ public final class PaperResourceListener implements Listener {
         }
     }
 
-    private void deliver(Player player, List<ItemInstance> rewards) {
+    private boolean deliver(Player player, List<ItemInstance> rewards) {
         try {
+            // Convert the complete reward batch before mutating the inventory. This
+            // avoids partially delivering a batch when one definition is invalid.
             List<ItemStack> stacks = new ArrayList<>(rewards.size());
             for (ItemInstance reward : rewards) {
                 var definition = items.find(reward.definitionId()).orElseThrow(
@@ -176,8 +193,10 @@ public final class PaperResourceListener implements Listener {
                 player.getInventory().addItem(stack).values().forEach(overflow ->
                         player.getWorld().dropItemNaturally(player.getLocation(), overflow));
             }
+            return true;
         } catch (RuntimeException failure) {
             errorHandler.accept(failure);
+            return false;
         }
     }
 
