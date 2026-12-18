@@ -73,6 +73,7 @@ import dev.spectrecore.runtime.player.DefaultPlayerProfileRepository;
 import dev.spectrecore.runtime.adventure.DefaultQuestService;
 import dev.spectrecore.runtime.progression.DefaultProgressionService;
 import dev.spectrecore.runtime.transaction.DefaultTransactionExecutor;
+import dev.spectrecore.runtime.delivery.PersistentDeliveryQueue;
 import dev.spectrecore.social.DefaultPartyService;
 import dev.spectrecore.runtime.transaction.TransactionExecutor;
 import dev.spectrecore.api.social.PartyService;
@@ -134,6 +135,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
     private NamespacedId defaultCurrency;
     private ProgressionService progression;
     private TransactionExecutor transactions;
+    private PersistentDeliveryQueue deliveryQueue;
     private DefaultCooldownService cooldowns;
     private DefaultLootService loot;
     private DefaultEventBus events;
@@ -248,6 +250,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
                 combat = new DefaultCombatService(attributes, CombatRuleSet.defaults());
                 statusEffects = new DefaultStatusEffectService();
                 transactions = new DefaultTransactionExecutor(storage);
+                deliveryQueue = new PersistentDeliveryQueue(storage);
                 playerProfiles = new DefaultPlayerProfileRepository(storage);
                 profileManager = new PlayerProfileManager(SpectreCorePlugin.this, playerProfiles);
                 economy = new DefaultEconomyService(storage, transactions);
