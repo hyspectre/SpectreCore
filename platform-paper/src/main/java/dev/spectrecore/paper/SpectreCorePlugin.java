@@ -622,6 +622,22 @@ public final class SpectreCorePlugin extends JavaPlugin {
         });
     }
 
+    private void backupDatabase(CommandSender sender) {
+        SqliteStorageProvider currentStorage = storage;
+        if (currentStorage == null || shuttingDown.get()) {
+            sender.sendMessage("Storage is unavailable; database backup could not start.");
+            return;
+        }
+        String filename = "spectrecore-" + System.currentTimeMillis()
+                + "-" + UUID.randomUUID() + ".db";
+        java.nio.file.Path destination = getDataFolder().toPath()
+                .resolve("backups").resolve(filename);
+        currentStorage.backup(destination).whenComplete((backup, failure) ->
+                scheduleMessage(() -> sender.sendMessage(failure == null
+                        ? "Database backup created: " + getDataFolder().toPath().relativize(backup)
+                        : "Database backup failed: " + failure.getMessage())));
+    }
+
     private void giveItem(CommandSender sender, String[] args) {
         if (args.length < 3 || args.length > 4) {
             sender.sendMessage("Usage: /spectrecore give <player> <item-id> [amount]");
@@ -744,7 +760,7 @@ public final class SpectreCorePlugin extends JavaPlugin {
             return true;
         }
         if ((args.length == 1 && (args[0].equalsIgnoreCase("status")
-                || args[0].equalsIgnoreCase("reload")))
+                || args[0].equalsIgnoreCase("reload") || args[0].equalsIgnoreCase("backup")))
                 || (args.length >= 1 && args[0].equalsIgnoreCase("give"))) {
             if (!sender.hasPermission("spectrecore.admin")) {
                 sender.sendMessage("You do not have permission to use this command.");
@@ -787,12 +803,16 @@ public final class SpectreCorePlugin extends JavaPlugin {
             reloadContent(sender);
             return true;
         }
+        if (args.length == 1 && args[0].equalsIgnoreCase("backup")) {
+            backupDatabase(sender);
+            return true;
+        }
         if (args.length >= 1 && args[0].equalsIgnoreCase("give")) {
             giveItem(sender, args);
             return true;
         }
         sender.sendMessage("Usage: /" + label
-                + " <status|reload|give|craft|party|dungeon|quest|progression|money>");
+                + " <status|reload|backup|give|craft|party|dungeon|quest|progression|money>");
         return true;
     }
 
