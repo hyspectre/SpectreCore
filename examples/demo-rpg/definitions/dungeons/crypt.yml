@@ -1,0 +1,22 @@
+id: demo:crypt
+type: spectre:dungeon
+schema-version: 2
+minimum-party-size: 2
+maximum-party-size: 5
+maximum-duration-seconds: 1800
+region:
+  world: world
+  id: demo_crypt
+stages:
+  - id: demo:crypt_entry
+    objectives:
+      - id: demo:crypt_guards
+        event: spectre:event.mob_killed
+        target: minecraft:zombie
+        required: 3
+  - id: demo:crypt_seal
+    objectives:
+      - id: demo:seal
+        event: spectre:event.interacted
+        target: minecraft:lodestone
+        required: 1

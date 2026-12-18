@@ -1,0 +1,14 @@
+package dev.spectrecore.api.activity;
+
+public enum ActivityOperationStatus {
+    SUCCESS,
+    INVALID_PARTICIPANTS,
+    PLAYER_ALREADY_IN_ACTIVITY,
+    RUN_NOT_FOUND,
+    RUN_NOT_ACTIVE,
+    NOT_PARTICIPANT,
+    DUPLICATE_EVENT,
+    EVENT_LIMIT_REACHED,
+    SCORE_LIMIT_REACHED,
+    RUN_LIMIT_REACHED
+}

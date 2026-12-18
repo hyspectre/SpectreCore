@@ -1,0 +1,8 @@
+id: demo:bronze_blade
+type: spectre:item
+schema-version: 1
+display-name: Bronze Blade
+base-material: minecraft:iron_sword
+max-stack-size: 1
+tags:
+  - spectre:equipment.weapon

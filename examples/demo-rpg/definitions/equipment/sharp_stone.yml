@@ -1,0 +1,5 @@
+id: demo:sharp_stone_rule
+type: spectre:reforge_stone
+schema-version: 1
+item: demo:sharp_stone
+reforge: demo:sharp

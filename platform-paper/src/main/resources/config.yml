@@ -1,0 +1,3 @@
+economy:
+  # Amounts are integer units. Currency IDs are namespaced and remain server-configurable.
+  default-currency: spectre:coin

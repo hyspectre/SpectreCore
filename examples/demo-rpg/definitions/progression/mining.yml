@@ -1,0 +1,9 @@
+id: demo:mining
+type: spectre:progression_track
+schema-version: 1
+levels:
+  - 0
+  - 100
+  - 250
+  - 500
+  - 900

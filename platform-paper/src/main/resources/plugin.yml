@@ -1,0 +1,15 @@
+name: SpectreCore
+version: '${version}'
+main: dev.spectrecore.paper.SpectreCorePlugin
+api-version: '1.21.10'
+depend: [WorldGuard]
+authors: [SpectreCore]
+description: A modular, content-agnostic RPG framework for Paper.
+commands:
+  spectrecore:
+    description: SpectreCore runtime diagnostics and content management.
+    usage: /spectrecore <status|reload|backup|give|craft|party|dungeon|quest|progression|money>
+permissions:
+  spectrecore.admin:
+    description: Allows access to SpectreCore administration commands.
+    default: op

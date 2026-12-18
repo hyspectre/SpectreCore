@@ -1,140 +1,288 @@
-# SpectreCore · núcleo RPG de Hydev
+# SpectreCore
 
-**SpectreCore** es el núcleo modular de los sistemas RPG de Hydev, un servidor Minecraft de fantasía oscura. Integra la progresión del jugador, el equipamiento, las profesiones y la exploración en un ecosistema coherente: posibilidades profundas, controles intuitivos e implementación ordenada.
+SpectreCore is a content-agnostic RPG framework for Paper. It provides shared contracts and runtime infrastructure for independently configurable RPG systems. It contains no Hydev-specific content.
 
-> [!IMPORTANT]
-> **Lee [AGENTS.md](AGENTS.md) antes de modificar código o configuración.** Contiene el contrato de diseño y desarrollo acordado con Hydev. Consulta también el [estado técnico y auditoría](docs/ESTADO_Y_AUDITORIA.md) para continuar desde el trabajo real, no desde supuestos.
+## Modules
 
-## 1. Estado del repositorio
+- `api`: platform-independent contracts, identifiers, player profiles, item models, economy, progression and resource models.
+- `core-runtime`: capability registry, lifecycle coordinator, player-profile repository, shared transaction executor, economy persistence and transfers, progression persistence, attribute aggregation, cooldown service, loot roller, quest progress service and item-stack rules.
+- `content-runtime`: secure pack manifests, deterministic dependency resolution, definition discovery and atomic content snapshots.
+- `event-runtime`: typed synchronous domain event dispatch with listener-failure isolation.
+- `storage-sqlite`: asynchronous SQLite persistence, bounded single-writer queue, optimistic compare-and-set and atomic multi-record batches.
+- `item-runtime`: typed item-definition parser and generation-based item catalog.
+- `resource-runtime`: generic mining, fishing, farming, foraging and hunting action service with tool-tag checks, loot and cooldown rules.
+- `progression-runtime`: content-backed progression track catalog and persistent, idempotent experience grants.
+- `production-runtime`: content-backed recipe catalog and deterministic multi-craft planning.
+- `equipment-runtime`: content-backed reforges and reforge-stone compatibility/application rules.
+- `social-runtime`: bounded party membership and expiring invitations.
+- `adventure-runtime`: content-backed quest catalog and persistent objective progress.
+- `dungeon-runtime`: content-backed multi-stage dungeon definitions and bounded run state machine.
+- `activity-runtime`: content-backed activity definitions and bounded, idempotent scoring/run lifecycle.
+- `combat-runtime`: attribute-driven damage calculation with critical hits, armor, resistance and bounded rules.
+- `platform-paper`: Paper entry point, async bootstrap, Paper item/inventory adapters, resource/quest/dungeon event bridges, player commands, content reload and diagnostics.
 
-Última revisión de documentación: **26 de noviembre de 2026**.
+## Requirements
 
-| Referencia | Estado al auditar |
-|---|---|
-| [Rama activa de estabilización](https://github.com/hyspectre/SpectreCore/tree/dev09) | `0.9.0-dev8`; recuperación del parche `1fdcf87`, consulta [estado y migración](docs/ESTABILIZACION_DEV09.md) |
-| [Rama acumulativa de desarrollo](https://github.com/hyspectre/SpectreCore/tree/fix/0-9-mineria-integraciones-hydev) | `0.9.0-dev8`, base auditada: [`73eb5c4`](https://github.com/hyspectre/SpectreCore/commit/73eb5c4dc60dce3f37743e4238e57d25ffd44c7c) |
-| [PR #11](https://github.com/hyspectre/SpectreCore/pull/11) | Borrador; integra la revisión minera sobre PR #10 |
-| `main` | Código histórico `0.7.3-m3-alpha`; no contiene aún la línea 0.9 |
-| Servidor objetivo | Paper **1.21.10**, Java **21** |
-| Certificación de release | **Pendiente**. CI verde no implica compatibilidad ni seguridad ingame |
+- Java 21
+- Paper 1.21.10
+- Gradle 9.x
 
-La [auditoría de experiencia del jugador](docs/AUDITORIA_EXPERIENCIA_DEV09.md) registra mejoras de claridad y feedback de la línea activa, separadas de la auditoría técnica.
-
-La documentación base está disponible en ambas ramas; eso **no significa que sus fuentes estén sincronizadas**. Para retomar el desarrollo 0.9, comienza por `dev09` y verifica el commit remoto y cualquier cambio posterior. No derives una funcionalidad nueva de `main` por defecto. Comprueba siempre la versión real en `build.gradle.kts` y `src/main/resources/plugin.yml`.
-
-## 2. Principios no negociables
-
-- **Jugador primero:** diseño intuitivo, decisiones útiles, retroalimentación clara y progresión con propósito.
-- **Rendimiento, optimización, limpieza y seguridad.** Monolito modular, permisos validados, datos persistentes y transacciones sin duplicación.
-- **Configura el juego en YAML, no la arquitectura.** Los módulos siempre forman parte del núcleo; sin interruptores para desactivarlos. Ausencias de dependencias deben diagnosticarse de manera explícita.
-- **Identidad Hydev:** el jugador no debe ver nombres de plugins, IDs internos ni instrucciones técnicas en menús, lore o NPC. MiniMessage, español latinoamericano, gradientes y versalitas legibles.
-- **Feedback sin actionbar:** estados continuos mediante barras nativas discretas, hitos mediante toasts o floats y mensajes puntuales sin saturar el chat.
-- **Integrar antes de reinventar:** una fuente de verdad por dato, APIs públicas verificadas e IDs existentes conservados.
-
-Las reglas completas, las convenciones de UX y el flujo obligatorio están en [AGENTS.md](AGENTS.md).
-
-## 3. Sistemas de la línea 0.9
-
-| Dominio | Función |
-|---|---|
-| Equipamiento | Cinco conjuntos legendarios, habilidades activas/pasivas y guía de armaduras |
-| Cocina | Calderos, actividades culinarias simplificadas, 15 recetas y 45 resultados por calidad |
-| Relicario | Accesorios consumibles de desbloqueo permanente, bonificaciones simultáneas, colecciones e hitos; el catálogo base auditado incluye 37 reliquias |
-| Trabajos y tesoros | Contratos de minero, granjero y cazador, recompensas, tablón de abastecimiento y encargos |
-| Minería | Paladio, Mitrilo, herramientas especializadas, resonancia, gemas, geodas, Duendes y Prospectores, Taller del Minero, Forja Minera y Forja de Gemas |
-| Slayer | Misiones, progresión, contratos de dificultad, jefes y recompensas |
-| Mazmorras | Controladores de combate y portal de extracción dependiente del registro de expediciones |
-| El Mago | Centro de conocimiento y navegación por categorías; menús independientes y configurables |
-| Núcleo | Adaptadores, comandos, textos MiniMessage, diagnósticos, modelos y avisos visuales |
-
-La tabla describe funcionalidades presentes en la base auditada de desarrollo, **no certificadas todas en el servidor**. Los límites, riesgos, y pruebas pendientes están documentados en [docs/ESTADO_Y_AUDITORIA.md](docs/ESTADO_Y_AUDITORIA.md). El [roadmap 0.9](https://github.com/hyspectre/SpectreCore/blob/fix/0-9-mineria-integraciones-hydev/ROADMAP_0.9.md) conserva el historial de diseño; contrástalo con el código, pues algunos detalles fueron modificados en dev8.
-
-### Progresión minera acordada
-
-AuraSkills es la fuente de experiencia, nivel, Luck y menú de progresión. Por nivel concede permisos `hydev.mineria.*`; SpectreCore valida los hitos y mantiene por separado los contratos pagados.
-
-| Nivel | Desbloqueo |
-|---:|---|
-| 1 | Minería inicial; contrato Novato |
-| 3 | Minerales hechizados; Taller del Minero |
-| 6 | Paladio, Taladro, contrato Experimentado |
-| 10 | Recompensa: 1 Cénit |
-| 12 | Duendes del Oro, Chatarra Mecánica y Taladro Reforzado |
-| 15 | Resonancia mineral, Prospectores, Pico Perdido, Taladro Calibrado y contrato Profesional |
-| 18 | Mitrilo, picos de Mitrilo y Prospector de Mitrilo |
-| 22 | Resonancia arcana, Pico de Amatista y geodas |
-| 25 | Ingeniería y prospección: Linterna y Barrena de Mitrilo |
-
-**Prospector de Mitrilo:** con Minería 18 y contrato Experimentado o superior, minar lapislázuli o redstone naturales (incluida pizarra profunda) puede despertar al nuevo enemigo. Probabilidad base 3 %, recarga personal 120 s; entrega a quien lo despertó 2–4 Mitrilos y tiene un 12 % base de entregar 1 Cénit. Luck mejora la aparición y el Cénit; la reliquia de prospectores mejora la aparición. El Cénit garantizado del nivel 10 se conserva.
-
-**Geodas resonantes:** desde nivel 22, las menas naturales de diamante, esmeralda y redstone acumulan progreso persistente. Al 100 %, aparece un modelo privado de Display Entities en aire visible cercano al jugador, que no altera bloques. Si no hay lugar seguro o capacidad, conserva el medidor y reintenta al minar o al agacharse y usar la llave en aire libre. La Llave Resonante permite seleccionar y abrir el núcleo (clic inicial o agachado para cambiar; clic de pie para confirmar). Por defecto 200 menas, 100 con Maestría V, antes de la Lupa de Espato.
-
-**Maestría Minera:** `/spectrecore mineria maestria` (acción de NPC como jugador). Cinco ramas persistentes de cinco rangos, desbloqueadas con los hitos 6/15/18/18/22. Las compras usan monedas y minerales hechizados existentes; el menú indica los requisitos y cantidades faltantes, responde a clic izquierdo/derecho y actualiza rango y probabilidad tras la compra. Se permiten compras con costo real también en creativo para pruebas. Las probabilidades reales se calculan con el pico sostenido, Luck, gemas y requisitos vigentes. Precios, bonificaciones, iconos y modelo en `modules/tesoros/mineria.yml`. Paladio 1,25/2/3 % y Mitrilo 3/5 % base; sin recarga compartida para estos dos minerales. Los demás tesoros mantienen su recarga.
-
-**Forja de Gemas:** estación independiente de MMOItems, `forja-gemas`, con 17 recetas de refinamiento de gemas de combate, ramas mineras y cristalización arcana. Las nueve recetas de rama mantienen sus costos; la Forja Minera queda con 17 recetas no destinadas a gemas. Los grados IV continúan en geodas y la Volcanita es un hallazgo. Consulta [instalación y traslado](integracion-mmoitems/mineria-v2/LEEME_INSTALACION.md#forja-de-gemas-independiente). No se necesita actualizar el JAR para este cambio.
-
-No reemplaces los IDs de ítems preexistentes, ni mezcles las antiguas recetas y paquetes mineros sin verificar el catálogo efectivo.
-
-## 4. Dónde trabajar
-
-Estas rutas corresponden a la rama 0.9; en una rama antigua algunas no existen.
-
-| Ruta | Responsabilidad |
-|---|---|
-| `src/main/java/dev/hydev/spectrecore/` | Código Java; `SpectreCorePlugin.java` es la composición y ciclo de vida |
-| `.../command/`, `.../config/`, `.../text/` | Rutas/permisos, validación/migraciones, renderizado textual |
-| `.../storage/`, `.../integration/`, `.../core/` | Persistencia y diarios, adaptadores externos, servicios compartidos |
-| `.../cooking/`, `.../relicario/`, `.../mining/` | Dominios especializados |
-| `.../systems/`, `.../skills/`, `.../activities/`, `.../treasure/` | Trabajos, Slayer, portal, equipamiento y otras actividades |
-| `.../guide/`, `.../model/`, `.../diagnostics/` | Interfaz, modelos Display y diagnóstico |
-| `src/main/resources/modules/<dominio>/` | Configuración, balance, mensajes, recetas y presentación propios |
-| `src/main/resources/ui/`, `src/main/resources/models/` | Menús nativos y modelos |
-| `integracion-auraskills/`, `integracion-mythicmobs/`, `integracion-mmoitems/` | Archivos de integración externos; no equivalen a una instalación realizada |
-| `tests/`, `.github/workflows/build.yml` | Validaciones, regresiones, compilación y empaquetado |
-| `referencias-skript/`, `integracion-zmenu/` | Referencias históricas; no desplegar automáticamente |
-
-## 5. Comandos y presentación
-
-Contrato vigente de **0.9**: todos los comandos propios se enrutan bajo `/spectrecore`. Las operaciones de jugador pueden exponerse mediante El Mago, objetos y NPC, sin revelar comandos en los iconos. La versión antigua de `main` aún tiene `/mago` registrado.
-
-- Jugadores: `/spectrecore mago`, `relicario`, `armaduras`, `cocina`, `trabajos`, `trabajos abastecimiento`, `minero`, `misiones` (todos bajo el mismo raíz).
-- Administración: `/spectrecore ayuda`, `integraciones`, `diagnostico`, `modelo`, `reload`.
-- Conciliación de operaciones: `/spectrecore trabajos transacciones` y `/spectrecore trabajos resolver <uuid>` solo tras comprobar el estado real.
-
-La autoridad de rutas concretas y permisos es `command/CommandRoutes.java`, `command/CommandRouter.java`, `modules/nucleo/comandos.yml` y `plugin.yml` de la rama seleccionada. No confíes en listados de versiones anteriores para implementar comandos nuevos.
-
-## 6. Ecosistema e instalación
-
-Base: Paper, MythicLib/MMOItems, MythicMobs **Free 5.13.0**, ItemsAdder y AuraSkills. Complementos: FancyNPCs, FancyHolograms, zMenu, WorldGuard, LuckPerms, EssentialsX, FAWE, Vault y Dungeons+ según función. Verifica versiones reales y APIs antes de modificar adaptadores: las dependencias de compilación no prueban las versiones instaladas.
-
-- La línea minera utiliza [`integracion-mmoitems/mineria-v2/`](https://github.com/hyspectre/SpectreCore/tree/fix/0-9-mineria-integraciones-hydev/integracion-mmoitems/mineria-v2), [recompensas AuraSkills](https://github.com/hyspectre/SpectreCore/blob/fix/0-9-mineria-integraciones-hydev/integracion-auraskills/rewards/mining.yml) y ambos YAML de MythicMobs.
-- El instalador minero dispone de simulación y respaldos, y valida claves YAML duplicadas antes de escribir. Requiere PyYAML. **No lo apliques aún a producción** sin validar la Forja e integraciones en un servidor de pruebas.
-- El Taller del Minero compacta 64 unidades y pulveriza materiales hechizados por dinero; no requiere una estación duplicada de MMOItems. Falta verificar el enlace con el NPC real.
-- Consulta las migraciones en la rama activa antes de reemplazar el JAR. Conserva respaldos de JAR, configuraciones y datos. No instales paquetes legacy y actuales juntos.
-
-## 7. Compilar y validar
-
-Requisitos: JDK 21, Gradle 8.14.3 (la versión usada por CI), Python 3 y PyYAML; acceso a los repositorios Maven definidos en Gradle.
+## Build
 
 ```bash
-git status --short --branch
-git log -1 --oneline
-python3 -m pip install pyyaml
-bash tests/check_java_syntax.sh
-bash tests/run_pure_java_tests.sh
-gradle clean build --no-daemon
+gradle clean test :platform-paper:build
 ```
 
-Ejecuta además **los validadores de Python enumerados en `.github/workflows/build.yml` de tu rama**, incluidas las pruebas del instalador si existen. El workflow de 0.9 empaqueta el JAR en `build/libs/` y el ZIP de integraciones mineras. Comprueba resultados del commit exacto, no de un build anterior.
+The packaged plugin JAR is produced in `platform-paper/build/libs`. It includes the SpectreCore runtime modules and SQLite JDBC; Paper API is provided by the server.
 
-Una compilación exitosa no verifica eventos de Paper, comportamiento de mobs, compatibilidad de ítems, transacciones o rendimiento real. Consulta el checklist de certificación en [docs/ESTADO_Y_AUDITORIA.md](docs/ESTADO_Y_AUDITORIA.md).
+CI runs all tests, builds the Paper plugin and uploads the JAR as a short-lived workflow artifact.
 
-## 8. Continuidad de trabajo
+## Content packs
 
-1. Lee [AGENTS.md](AGENTS.md) y el [estado/auditoría](docs/ESTADO_Y_AUDITORIA.md).
-2. Inspecciona ramas, versión, archivos y pruebas antes de elegir la base.
-3. Prioriza los bloqueos de seguridad y datos antes de ampliar contenido, salvo indicación explícita del responsable.
-4. Diseña, implementa, valida y publica los cambios de código/configuración en GitHub sin forzar pushes ni fusionar a `main` sin autorización.
-5. Actualiza las notas de continuidad cuando cambie el estado de una mecánica, incluyendo commit, evidencia, tareas pendientes y riesgos.
+Place each pack in its own directory:
 
-**La documentación es una guía; las fuentes de la rama y las pruebas reproducibles determinan el estado real.**
+```text
+plugins/SpectreCore/content-packs/
+  demo-rpg/
+    manifest.yml
+    definitions/
+      items/
+        copper_ore.yml
+      resources/
+        copper_vein.yml
+      progression/
+        mining.yml
+```
+
+Minimal `manifest.yml`:
+
+```yaml
+id: demo:rpg
+version: 1.0.0
+minimum-engine-version: 0.1.0
+dependencies: {}
+required-capabilities: []
+optional-capabilities: []
+```
+
+Item definition:
+
+```yaml
+id: demo:copper_ore
+type: spectre:item
+schema-version: 1
+display-name: Copper Ore
+base-material: minecraft:raw_copper
+max-stack-size: 64
+tags:
+  - demo:material
+properties:
+  grade: common
+```
+
+Resource definition:
+
+```yaml
+id: demo:copper_vein
+type: spectre:resource
+schema-version: 1
+kind: mining
+cooldown-ms: 2500
+targets:
+  - minecraft:stone
+required-tool-tags:
+  - spectre:tool.pickaxe
+loot-table:
+  id: demo:copper_drops
+  rolls: 2
+  entries:
+    - item: demo:copper_ore
+      weight: 5
+      min: 1
+      max: 3
+```
+
+Progression track:
+
+```yaml
+id: demo:mining
+type: spectre:progression_track
+schema-version: 1
+levels:
+  - 0
+  - 100
+  - 250
+  - 500
+```
+
+The `levels` list contains cumulative XP thresholds: its first entry is level one at zero XP, and each subsequent entry unlocks the next level.
+
+Recipe:
+
+```yaml
+id: demo:planks
+type: spectre:recipe
+schema-version: 1
+category: crafting
+maximum-crafts: 8
+ingredients:
+  - item: demo:wood
+    amount: 2
+    consumed: true
+  - item: demo:hammer
+    amount: 1
+    consumed: false
+outputs:
+  - item: demo:plank
+    amount: 4
+```
+
+Ingredients marked `consumed: false` act as catalysts. The planner validates available stacks, calculates multi-craft consumption and output capacity, then returns a revisioned inventory plan without mutating the supplied snapshot. The Paper adapter commits this plan on the server thread only after checking the inventory has not changed during preparation; unrelated vanilla items are preserved.
+
+Reforge:
+
+```yaml
+id: demo:sharp
+type: spectre:reforge
+schema-version: 1
+required-item-tags:
+  - spectre:equipment.weapon
+modifiers:
+  - id: demo:sharp.attack
+    attribute: spectre:attribute.attack
+    operation: add
+    amount: 5.0
+    priority: 0
+```
+
+Reforge stone:
+
+```yaml
+id: demo:sharp_stone_rule
+type: spectre:reforge_stone
+schema-version: 1
+item: demo:sharp_stone
+reforge: demo:sharp
+```
+
+A reforge stone references an existing item definition and reforge. Reforge application validates item compatibility, assigns a stable unique item identity when needed, and stores the reforge ID in item data. The inventory adapter is responsible for consuming the stone and committing the updated item.
+
+Quest:
+
+```yaml
+id: demo:first_hunt
+type: spectre:quest
+schema-version: 1
+objectives:
+  - id: demo:wolves
+    event: spectre:event.mob_killed
+    target: demo:wolf
+    required: 3
+  - id: demo:herbs
+    event: spectre:event.resource_gathered
+    target: demo:herb
+    required: 5
+```
+
+Quest progress advances only when an event type and target ID match an objective. Objective progress, revision and the idempotency ledger entry are committed atomically. A quest completes when every objective reaches its required amount. The Paper adapter currently routes player mob kills and right-click block interactions to matching quest objectives; matching quests are tracked automatically without an acceptance step.
+
+Activity:
+
+```yaml
+id: demo:race
+type: spectre:activity
+schema-version: 1
+minimum-participants: 2
+maximum-participants: 8
+maximum-duration-seconds: 600
+scoring-mode: time
+```
+
+Activity runs enforce participant and duration bounds, maintain per-player scores, reject duplicate score events and expire using monotonic time. The scoring service is ready for race, minigame and competition adapters; Paper event scoring and leaderboards are not wired yet.
+
+Dungeon:
+
+```yaml
+id: demo:crypt
+type: spectre:dungeon
+schema-version: 2
+minimum-party-size: 2
+maximum-party-size: 5
+maximum-duration-seconds: 1800
+region:
+  world: world
+  id: demo_crypt
+stages:
+  - id: demo:entry
+    objectives:
+      - id: demo:guards
+        event: spectre:event.mob_killed
+        target: minecraft:zombie
+        required: 2
+  - id: demo:seal
+    objectives:
+      - id: demo:seal_objective
+        event: spectre:event.interacted
+        target: minecraft:lodestone
+        required: 1
+```
+
+Dungeon definitions use schema version 2 and must reference an existing WorldGuard region by world name and region ID. WorldGuard is a required plugin dependency. A run can start only when every party member is online and physically inside the configured region; mob kills and block interactions count only when the event location is inside that same region. Dungeon runs snapshot party membership, enforce party-size and active-run limits, advance through stages, reject duplicate event IDs and persist active progress, processed event IDs and absolute expiry timestamps to SQLite. Compatible active runs are restored after restart only when their original party membership and dungeon definition still match; incompatible runs are discarded. Party IDs, leaders, members and revisions are also persisted; invitations intentionally expire on restart. Encounter spawning, reward settlement and extraction teleport providers are not wired yet.
+
+Supported dependency ranges include exact versions (`1.2.0`), minimum versions (`>=1.2.0`) and bounded ranges (`>=1.2.0 <2.0.0`). Unknown manifest fields, duplicate YAML keys, unsafe YAML aliases, invalid dependency graphs and duplicate definition IDs are rejected.
+
+A complete starter pack is included at `examples/demo-rpg`; copy its directory into `plugins/SpectreCore/content-packs/` to load it. Run `/spectrecore reload` to discover and validate packs off the server thread. Content, item, resource and progression catalogs use immutable generation snapshots. A failed catalog rebuild preserves its previous active snapshot. Engine catalog failures are isolated from unrelated content definitions.
+
+## Runtime commands
+
+- `/spectrecore status`: administrator diagnostics for runtime, storage, transactions, engines and catalogs.
+- `/spectrecore reload`: administrator command to reload content packs and rebuild typed catalogs.
+- `/spectrecore backup`: administrator command to create a consistent online SQLite snapshot in `plugins/SpectreCore/backups/`; existing files are never overwritten.
+- `/spectrecore give <player> <item-id> [amount]`: administrator test utility for delivering a configured item.
+- `/spectrecore craft <recipe-id> [crafts]`: execute a configured recipe against the player's live storage inventory; ordinary non-SpectreCore items are preserved as opaque occupied slots.
+- `/spectrecore party create|invite|invites|accept|leave|disband`: player party lifecycle.
+- `/spectrecore dungeon start <dungeon-id>|status|extract`: start a configured dungeon run with your party, inspect progress or extract.
+- `/spectrecore quest list|show <quest-id>`: inspect automatically tracked persistent quest progress.
+- `/spectrecore progression <track-id>`: view a player's persistent level and XP.
+- `/spectrecore progression grant <player> <track-id> <xp>`: administrator XP grant for testing/integration.
+- `/spectrecore money balance [player]`: view the configured currency balance.
+- `/spectrecore money pay <player> <amount>`: atomically transfer integer currency units between online players.
+- `/spectrecore money give|take <player> <amount>`: administrator balance adjustment.
+
+## Implemented shared systems
+
+- SQLite-backed player profiles with optimistic revision checks.
+- Consistent online SQLite backups using `VACUUM INTO`, serialized with storage operations and published without replacing existing files.
+- Atomic multi-record storage compare-and-set.
+- Shared idempotent transaction ledger used by domain services.
+- Deterministic attribute aggregation with additive, base-multiplier and total-multiplier operations.
+- Pure combat damage resolution with critical hits, physical/magical defense and true damage.
+- Persistent economy balances with idempotent deposits/withdrawals and atomic two-account transfers.
+- Persistent experience tracks with cumulative thresholds and idempotent grants.
+- Bounded monotonic cooldown service.
+- Weighted loot rolling with bounded output and item-stack splitting.
+- Platform-neutral item instances, immutable item catalogs and Paper PDC identity.
+- Generic resource gathering service for mining, fishing, farming, foraging and hunting definitions.
+- Content-backed recipe planning, reforges, quest objectives and staged dungeon objectives.
+- Party creation, invitations, membership changes and dungeon objective event routing.
+
+## Engineering rules
+
+- Keep the public API free of Bukkit and Paper types.
+- Keep content and platform adapters out of shared cores.
+- Use immutable snapshots for runtime-visible configuration.
+- Never perform blocking storage or file I/O on the server thread.
+- Keep lifecycle startup ordered and shutdown reversed.
+- Persist versioned data; do not use Java object serialization.
+- Keep economic and progression mutations with their idempotency records in one atomic storage batch.
+- Add tests for contracts, failure paths and concurrency-sensitive behavior.
+
+## Current implementation status
+
+This is an executable alpha foundation, not a finished production release. The Paper plugin boots asynchronously, packages SQLite and the runtime modules, loads content packs, exposes diagnostics and test commands, and has CI coverage for unit and integration contracts.
+
+The currently wired Paper workflows are item delivery, live inventory crafting, player profile lifecycle, SQLite-backed party commands, recoverable dungeon run commands, persistent quest/dungeon objectives driven by mob kills and right-click block interactions, and target-based resource gathering for configured block breaks, fishing catches and hunting kills. Party membership and active dungeon runs survive restart; invitations are intentionally temporary. Dungeon world instancing, room generation, encounter spawning, reward settlement and teleport extraction are not implemented.
+
+Several domain services are implemented but do not yet have complete player-facing Paper workflows: combat damage is a pure resolver rather than an entity-damage replacement; status effects do not yet drive entity potion/effect lifecycles; crafting now commits plans against live Paper storage inventories while preserving unrelated vanilla items, but lacks a recipe GUI and station rules; reforges validate and transform logical item instances but do not yet provide a complete inventory transaction/UI; progression has basic inspection and admin XP grants, while economy has basic balance, transfer and admin adjustment commands. Shops, auction house, banking, quest acceptance/rewards and full player-facing menus remain pending. Resource definitions can now bind target materials/entities; Paper event adapters deliver configured mining, farming, foraging, fishing and hunting rewards. Advanced node regeneration, world-specific spawn providers and richer farming state remain pending.
+
+Companion and world engines, activity event scoring integrations, and broader economy/social features remain incomplete. SpectreScript, PostgreSQL, optional third-party plugin adapters, multi-instance dungeon orchestration, migration tooling and production backup/restore workflows are also pending. Dungeon recovery currently targets one server process using its local SQLite store, not a multi-server cluster. Do not treat the current alpha as safe for a live economy or a production server without additional integration and recovery testing.

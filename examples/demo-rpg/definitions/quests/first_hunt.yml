@@ -1,0 +1,8 @@
+id: demo:first_hunt
+type: spectre:quest
+schema-version: 1
+objectives:
+  - id: demo:zombies
+    event: spectre:event.mob_killed
+    target: minecraft:zombie
+    required: 3
