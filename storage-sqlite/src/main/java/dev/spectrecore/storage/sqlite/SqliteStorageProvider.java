@@ -70,6 +70,15 @@ public final class SqliteStorageProvider implements StorageProvider {
         return provider.ready.thenApply(ignored -> provider);
     }
 
+    private static void verifyIntegrity(Connection database) throws SQLException {
+        try (Statement statement = database.createStatement();
+                ResultSet result = statement.executeQuery("PRAGMA quick_check")) {
+            if (!result.next() || !"ok".equalsIgnoreCase(result.getString(1)) || result.next()) {
+                throw new SQLException("SQLite quick_check reported database integrity errors");
+            }
+        }
+    }
+
     private void initialize(Path databaseFile) {
         try {
             Class.forName("org.sqlite.JDBC");
@@ -109,6 +118,7 @@ public final class SqliteStorageProvider implements StorageProvider {
                 opened.close();
                 throw failure;
             }
+            verifyIntegrity(opened);
             connection = opened;
             ready.complete(null);
         } catch (Exception failure) {
@@ -144,7 +154,11 @@ public final class SqliteStorageProvider implements StorageProvider {
                 try (Statement statement = connection.createStatement()) {
                     statement.execute("VACUUM INTO '" + escapedPath + "'");
                 }
-                // Publish only a complete snapshot. The non-replacing move also
+                // Verify the standalone snapshot before making it visible as a backup.
+                try (Connection snapshot = DriverManager.getConnection("jdbc:sqlite:" + temporaryFile)) {
+                    verifyIntegrity(snapshot);
+                }
+                // Publish only a complete, verified snapshot. The non-replacing move also
                 // protects a destination created by another process after our check.
                 Files.move(temporaryFile, absolute);
                 return absolute;
