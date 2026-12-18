@@ -12,6 +12,7 @@ import dev.spectrecore.api.storage.StorageMutation;
 import dev.spectrecore.api.storage.StorageValue;
 import java.nio.file.Path;
 import java.nio.file.Files;
+import java.util.concurrent.CompletionException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,22 @@ class SqliteStorageProviderTest {
             assertEquals(expected, actual);
         } finally {
             restored.closeAsync().toCompletableFuture().join();
+        }
+    }
+
+    @Test
+    void backupNeverOverwritesAnExistingDestination() throws Exception {
+        Path destination = temporaryDirectory.resolve("existing.db");
+        Files.writeString(destination, "keep this file");
+        SqliteStorageProvider provider = SqliteStorageProvider.open(
+                temporaryDirectory.resolve("source.db"), 64).toCompletableFuture().join();
+        try {
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    CompletionException.class,
+                    () -> provider.backup(destination).toCompletableFuture().join());
+            assertEquals("keep this file", Files.readString(destination));
+        } finally {
+            provider.closeAsync().toCompletableFuture().join();
         }
     }
 
